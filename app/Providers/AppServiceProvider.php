@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +20,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Domain models live under App\Domains\<Domain>\Models\<Name> rather than
+        // the flat App\Models\<Name> Laravel assumes by default, so the built-in
+        // factory-name guesser (which mirrors the model's namespace under
+        // Database\Factories) can't find them. Factories stay flat in
+        // database/factories/, so resolve purely by class basename instead -
+        // this covers every current and future domain model in one place.
+        Factory::guessFactoryNamesUsing(
+            fn (string $modelName) => 'Database\\Factories\\'.class_basename($modelName).'Factory'
+        );
     }
 }

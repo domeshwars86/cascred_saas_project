@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Domains\Company\Models;
+
+use App\Domains\Shared\Models\Tenant;
+use App\Enums\CompanyStatus;
+use Database\Factories\CompanyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A Company is a single lending business (an NBFC, microfinance institution,
+ * gold loan company, etc.) operating under a Tenant's subscription. Branches,
+ * Employees, Customers, and Loans all ultimately scope down to a Company.
+ */
+#[Fillable(['tenant_id', 'name', 'slug', 'status'])]
+class Company extends Model
+{
+    /** @use HasFactory<CompanyFactory> */
+    use HasFactory, SoftDeletes;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => CompanyStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Tenant, $this>
+     */
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
+}
