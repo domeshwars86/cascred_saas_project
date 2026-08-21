@@ -6,8 +6,10 @@ use App\Domains\Loan\Models\Loan;
 use App\Domains\Payment\Exceptions\InvalidPaymentException;
 use App\Domains\Payment\Models\Payment;
 use App\Domains\Payment\Models\PaymentAllocation;
+use App\Domains\Transaction\Actions\RecordTransactionAction;
 use App\Enums\InstallmentStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\TransactionType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +35,10 @@ use Illuminate\Support\Facades\DB;
  */
 class RecordPaymentAction
 {
+    public function __construct(
+        private readonly RecordTransactionAction $recordTransaction,
+    ) {}
+
     public function handle(
         Loan $loan,
         string $amount,
@@ -162,6 +168,15 @@ class RecordPaymentAction
                     'allocated_principal' => $row['principal'],
                 ]);
             }
+
+            $this->recordTransaction->handle(
+                loan: $loan,
+                type: TransactionType::Repayment,
+                amount: $amount,
+                reference: $payment,
+                occurredAt: $paidAt,
+                recordedBy: $recordedBy,
+            );
 
             return $payment;
         });

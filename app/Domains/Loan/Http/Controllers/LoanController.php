@@ -94,12 +94,12 @@ class LoanController extends Controller
         return back()->with('status', 'loan-rejected');
     }
 
-    public function disburse(Loan $loan, DisburseLoanAction $action): RedirectResponse
+    public function disburse(Loan $loan, DisburseLoanAction $action, Request $request): RedirectResponse
     {
         $this->authorize('disburse', $loan);
 
         try {
-            $action->handle($loan, CarbonImmutable::now());
+            $action->handle($loan, CarbonImmutable::now(), $request->user());
         } catch (LoanNotApprovedException|LoanAlreadyDisbursedException|LoanAlreadyClosedException $e) {
             return back()->withErrors(['loan' => $e->getMessage()]);
         }

@@ -7,25 +7,29 @@ use App\Domains\Loan\Exceptions\LoanAlreadyClosedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyDisbursedException;
 use App\Domains\Loan\Exceptions\LoanNotApprovedException;
 use App\Domains\Loan\Models\Loan;
+use App\Domains\Transaction\Actions\RecordTransactionAction;
 use App\Enums\LoanStatus;
+use App\Enums\TransactionType;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Per CLAUDE.md #20's example "Loan Disbursement" transaction sequence:
- * update loan, generate EMI schedule, (create disbursement transaction /
- * accounting records / audit record - not implemented, the Transaction
- * and Audit domains don't exist yet). What's here is wrapped in one
- * transaction; the missing pieces are a known, explicitly flagged gap,
- * not a silent omission.
+ * update loan, create disbursement transaction, generate EMI schedule
+ * (accounting records / audit record - not implemented, the Audit domain
+ * doesn't exist yet). What's here is wrapped in one DB transaction; the
+ * missing piece is a known, explicitly flagged gap, not a silent
+ * omission.
  */
 class DisburseLoanAction
 {
     public function __construct(
         private readonly GenerateEMIScheduleAction $generateSchedule,
+        private readonly RecordTransactionAction $recordTransaction,
     ) {}
 
-    public function handle(Loan $loan, CarbonImmutable $disbursementDate): Loan
+    public function handle(Loan $loan, CarbonImmutable $disbursementDate, ?User $disbursedBy = null): Loan
     {
         match ($loan->status) {
             LoanStatus::Approved => null,
@@ -36,11 +40,20 @@ class DisburseLoanAction
             LoanStatus::Closed => throw new LoanAlreadyClosedException("Loan {$loan->loan_number} is already closed."),
         };
 
-        return DB::transaction(function () use ($loan, $disbursementDate) {
+        return DB::transaction(function () use ($loan, $disbursementDate, $disbursedBy) {
             $loan->update([
                 'status' => LoanStatus::Disbursed,
                 'disbursed_at' => $disbursementDate,
             ]);
+
+            $this->recordTransaction->handle(
+                loan: $loan,
+                type: TransactionType::Disbursement,
+                amount: (string) $loan->principal_amount,
+                reference: $loan,
+                occurredAt: $disbursementDate,
+                recordedBy: $disbursedBy,
+            );
 
             $this->generateSchedule->handle($loan, $disbursementDate);
 
