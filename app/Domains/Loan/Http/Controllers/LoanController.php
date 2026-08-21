@@ -2,6 +2,7 @@
 
 namespace App\Domains\Loan\Http\Controllers;
 
+use App\Domains\Audit\Actions\RecordAuditLogAction;
 use App\Domains\Branch\Models\Branch;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\Loan\Actions\ApproveLoanAction;
@@ -68,9 +69,11 @@ class LoanController extends Controller
         return view('loans.show', ['loan' => $loan]);
     }
 
-    public function approve(Loan $loan, ApproveLoanAction $action, Request $request): RedirectResponse
+    public function approve(Loan $loan, ApproveLoanAction $action, RecordAuditLogAction $audit, Request $request): RedirectResponse
     {
         $this->authorize('approve', $loan);
+
+        $previousStatus = $loan->status->value;
 
         try {
             $action->handle($loan, $request->user());
@@ -78,12 +81,25 @@ class LoanController extends Controller
             return back()->withErrors(['loan' => $e->getMessage()]);
         }
 
+        $audit->handle(
+            companyId: $loan->company_id,
+            user: $request->user(),
+            action: 'loan.approve',
+            auditable: $loan,
+            oldValues: ['status' => $previousStatus],
+            newValues: ['status' => $loan->status->value],
+            ipAddress: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
         return back()->with('status', 'loan-approved');
     }
 
-    public function reject(Loan $loan, RejectLoanAction $action): RedirectResponse
+    public function reject(Loan $loan, RejectLoanAction $action, RecordAuditLogAction $audit, Request $request): RedirectResponse
     {
         $this->authorize('reject', $loan);
+
+        $previousStatus = $loan->status->value;
 
         try {
             $action->handle($loan);
@@ -91,18 +107,42 @@ class LoanController extends Controller
             return back()->withErrors(['loan' => $e->getMessage()]);
         }
 
+        $audit->handle(
+            companyId: $loan->company_id,
+            user: $request->user(),
+            action: 'loan.reject',
+            auditable: $loan,
+            oldValues: ['status' => $previousStatus],
+            newValues: ['status' => $loan->status->value],
+            ipAddress: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
+
         return back()->with('status', 'loan-rejected');
     }
 
-    public function disburse(Loan $loan, DisburseLoanAction $action, Request $request): RedirectResponse
+    public function disburse(Loan $loan, DisburseLoanAction $action, RecordAuditLogAction $audit, Request $request): RedirectResponse
     {
         $this->authorize('disburse', $loan);
+
+        $previousStatus = $loan->status->value;
 
         try {
             $action->handle($loan, CarbonImmutable::now(), $request->user());
         } catch (LoanNotApprovedException|LoanAlreadyDisbursedException|LoanAlreadyClosedException $e) {
             return back()->withErrors(['loan' => $e->getMessage()]);
         }
+
+        $audit->handle(
+            companyId: $loan->company_id,
+            user: $request->user(),
+            action: 'loan.disburse',
+            auditable: $loan,
+            oldValues: ['status' => $previousStatus],
+            newValues: ['status' => $loan->status->value, 'principal_amount' => (string) $loan->principal_amount],
+            ipAddress: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
 
         return back()->with('status', 'loan-disbursed');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Payment\Http\Controllers;
 
+use App\Domains\Audit\Actions\RecordAuditLogAction;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Payment\Actions\RecordPaymentAction;
 use App\Domains\Payment\Exceptions\InvalidPaymentException;
@@ -14,12 +15,16 @@ use Illuminate\Http\RedirectResponse;
 
 class PaymentController extends Controller
 {
-    public function store(Loan $loan, StorePaymentRequest $request, RecordPaymentAction $action): RedirectResponse
-    {
+    public function store(
+        Loan $loan,
+        StorePaymentRequest $request,
+        RecordPaymentAction $action,
+        RecordAuditLogAction $audit,
+    ): RedirectResponse {
         $this->authorize('create', [Payment::class, $loan]);
 
         try {
-            $action->handle(
+            $payment = $action->handle(
                 loan: $loan,
                 amount: (string) $request->validated('amount'),
                 paidAt: CarbonImmutable::parse($request->validated('paid_at')),
@@ -29,6 +34,20 @@ class PaymentController extends Controller
         } catch (InvalidPaymentException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);
         }
+
+        $audit->handle(
+            companyId: $loan->company_id,
+            user: $request->user(),
+            action: 'payment.create',
+            auditable: $payment,
+            newValues: [
+                'amount' => (string) $payment->amount,
+                'allocated_interest' => (string) $payment->allocated_interest,
+                'allocated_principal' => (string) $payment->allocated_principal,
+            ],
+            ipAddress: $request->ip(),
+            userAgent: $request->userAgent(),
+        );
 
         return back()->with('status', 'payment-recorded');
     }
