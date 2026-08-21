@@ -1,12 +1,12 @@
 # Loan & EMI Calculation Design
 
-Status: **Draft — assumptions, not yet confirmed.** Per CLAUDE.md §18, no
-financial calculation code is written until this document is settled.
-Everything below is a default based on standard Indian NBFC/microfinance
-practice, not a decision this codebase has actually made yet. Change
-anything below before implementation begins.
+Status: **§1, §5, and §7 confirmed.** The remaining sections (§4, §6, §8,
+§9) are still standard-practice defaults, not yet explicitly confirmed -
+they matter less (single conventional answer, lower ambiguity) but should
+still be sanity-checked before the EMI/Payment domains that depend on
+them are built.
 
-## 1. Interest Method: Reducing Balance (not Flat Rate)
+## 1. Interest Method: Reducing Balance (not Flat Rate) — CONFIRMED
 
 Two methods dominate Indian lending:
 
@@ -57,18 +57,15 @@ CLAUDE.md §10's domains).
 - Interest-per-period calculated to full `DECIMAL(18,2)` precision before
   rounding the EMI itself; never round intermediate calculation steps.
 
-## 5. Payment Allocation Order
+## 5. Payment Allocation Order — CONFIRMED
 
-When a payment is received, standard order (assumed default, highest
-priority first):
+When a payment is received, order is (highest priority first):
 
 1. **Penalty/late fees** outstanding
 2. **Interest** due for the current period
 3. **Principal**
 
-This order protects the lender's yield and is the conventional default;
-some products allocate principal before penalty instead. This needs
-explicit confirmation since it directly determines the outstanding
+This protects the lender's yield and directly determines the outstanding
 balance after every partial payment.
 
 ## 6. Partial Payment Rules
@@ -82,16 +79,16 @@ balance after every partial payment.
   shortfall is tracked as an explicit outstanding amount against that
   period.
 
-## 7. Advance Payment Rules
+## 7. Advance Payment Rules — CONFIRMED (choice presented at prepayment time)
 
-- Assumed default: an advance/prepayment reduces **outstanding
-  principal** immediately, and future interest recalculates on the
-  reduced base — i.e. prepayment shortens the effective cost, doesn't
-  just sit as a credit balance. Whether prepayment also **shortens the
-  tenure** (fewer remaining EMIs) or **reduces the EMI amount** (same
-  tenure, smaller installments) is a real product decision not yet made -
-  both are common, and it needs to be a choice presented to the
-  borrower/lender at prepayment time, not hardcoded either way.
+- A prepayment reduces **outstanding principal** immediately, and future
+  interest recalculates on the reduced base — it shortens the effective
+  cost, doesn't just sit as a credit balance.
+- Whether it **shortens the tenure** (same EMI, fewer remaining
+  installments) or **reduces the EMI amount** (same tenure, smaller
+  installments) is presented as a choice to the borrower/lender at the
+  moment of prepayment, not hardcoded either way. The Loan/Payment domain
+  needs a UI/action decision point for this, not a fixed config value.
 - Prepayment penalty (some NBFCs charge a fee for early closure): not yet
   designed. Deferred - not needed until this feature is actually built.
 
@@ -125,8 +122,10 @@ scope is defined, not blockers for confirming §1-§9 above.
 
 ---
 
-**Next action**: confirm or correct §1, §5, and §7 in particular - those
-three are the ones with more than one common convention (interest method,
-payment allocation order, and prepayment tenure-vs-EMI choice) where
-guessing wrong has real financial-correctness consequences, not just
-implementation cost.
+**§1, §5, and §7 confirmed** — reducing balance, penalty → interest →
+principal, and prepayment choice presented at the point of payment. The
+Loan domain's schema (customer_id/branch_id/company_id, principal,
+interest_rate, tenure_months, interest_method, status) can now be built
+without guessing; actual EMI schedule generation (the formula in §2
+applied to real numbers) is the separate EMI domain per CLAUDE.md §10,
+built after Loan's own status/workflow foundation exists.
