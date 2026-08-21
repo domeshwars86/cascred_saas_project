@@ -3,6 +3,7 @@
 namespace App\Domains\Payment\Actions;
 
 use App\Domains\Loan\Models\Loan;
+use App\Domains\Payment\Events\PaymentReceived;
 use App\Domains\Payment\Exceptions\InvalidPaymentException;
 use App\Domains\Payment\Models\Payment;
 use App\Domains\Payment\Models\PaymentAllocation;
@@ -61,7 +62,7 @@ class RecordPaymentAction
             throw new InvalidPaymentException('Payment amount must be greater than zero.');
         }
 
-        return DB::transaction(function () use ($loan, $amount, $paidAt, $method, $idempotencyKey, $recordedBy) {
+        $payment = DB::transaction(function () use ($loan, $amount, $paidAt, $method, $idempotencyKey, $recordedBy) {
             $installments = $loan->installments()
                 ->whereIn('status', [InstallmentStatus::Pending, InstallmentStatus::PartiallyPaid, InstallmentStatus::Overdue])
                 ->orderBy('installment_number')
@@ -180,6 +181,14 @@ class RecordPaymentAction
 
             return $payment;
         });
+
+        // Dispatched only after the transaction commits, not inside it -
+        // same reasoning as DisburseLoanAction: a listener notifying
+        // admins about a payment that then rolled back would be a real
+        // bug, not just an ordering nicety.
+        event(new PaymentReceived($payment));
+
+        return $payment;
     }
 
     private function bcMin(string $a, string $b): string

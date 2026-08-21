@@ -2,6 +2,7 @@
 
 namespace App\Domains\Loan\Actions;
 
+use App\Domains\Loan\Events\LoanRejected;
 use App\Domains\Loan\Exceptions\LoanAlreadyApprovedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyClosedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyDisbursedException;
@@ -22,6 +23,8 @@ class RejectLoanAction
         };
 
         $loan->update(['status' => LoanStatus::Rejected]);
+
+        event(new LoanRejected($loan));
 
         return $loan;
     }

@@ -3,6 +3,7 @@
 namespace App\Domains\Loan\Actions;
 
 use App\Domains\EMI\Actions\GenerateEMIScheduleAction;
+use App\Domains\Loan\Events\LoanDisbursed;
 use App\Domains\Loan\Exceptions\LoanAlreadyClosedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyDisbursedException;
 use App\Domains\Loan\Exceptions\LoanNotApprovedException;
@@ -17,10 +18,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Per CLAUDE.md #20's example "Loan Disbursement" transaction sequence:
  * update loan, create disbursement transaction, generate EMI schedule
- * (accounting records / audit record - not implemented, the Audit domain
- * doesn't exist yet). What's here is wrapped in one DB transaction; the
- * missing piece is a known, explicitly flagged gap, not a silent
- * omission.
+ * (accounting records - not modeled as a separate concept from the
+ * transaction/EMI rows already created here; audit record - created by
+ * the controller after this Action returns, via RecordAuditLogAction,
+ * not here). What's inside DB::transaction() is atomic together.
  */
 class DisburseLoanAction
 {
@@ -40,7 +41,7 @@ class DisburseLoanAction
             LoanStatus::Closed => throw new LoanAlreadyClosedException("Loan {$loan->loan_number} is already closed."),
         };
 
-        return DB::transaction(function () use ($loan, $disbursementDate, $disbursedBy) {
+        DB::transaction(function () use ($loan, $disbursementDate, $disbursedBy) {
             $loan->update([
                 'status' => LoanStatus::Disbursed,
                 'disbursed_at' => $disbursementDate,
@@ -56,8 +57,14 @@ class DisburseLoanAction
             );
 
             $this->generateSchedule->handle($loan, $disbursementDate);
-
-            return $loan;
         });
+
+        // Dispatched only after the transaction commits, not inside it -
+        // a listener sending a notification for a disbursement that then
+        // rolled back (if a later step in the closure had failed) would
+        // be a real bug, not just an ordering nicety.
+        event(new LoanDisbursed($loan));
+
+        return $loan;
     }
 }

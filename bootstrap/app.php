@@ -13,6 +13,17 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Listeners live under app/Domains/<Domain>/Listeners, not Laravel's
+    // default app/Listeners. Scoped to just the Listeners subfolders
+    // (glob'd dynamically so future domains are picked up automatically,
+    // no per-listener Event::listen() registration needed) rather than
+    // the whole Domains tree - discovery matches ANY class with a
+    // handle($typedArg) method, and scanning all of Domains would also
+    // "discover" Actions/DTOs/middleware as listeners for whatever they
+    // happen to type-hint (harmless since nothing dispatches those types
+    // as events, but it's noise in `artisan event:list`, not the actual
+    // intent).
+    ->withEvents(discover: glob(app_path('Domains/*/Listeners')) ?: [])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'company.context' => EnsureCompanyContext::class,

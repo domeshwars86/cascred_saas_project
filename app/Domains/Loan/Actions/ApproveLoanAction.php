@@ -2,6 +2,7 @@
 
 namespace App\Domains\Loan\Actions;
 
+use App\Domains\Loan\Events\LoanApproved;
 use App\Domains\Loan\Exceptions\LoanAlreadyApprovedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyClosedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyDisbursedException;
@@ -27,6 +28,8 @@ class ApproveLoanAction
             'approved_by_user_id' => $approvedBy->id,
             'approved_at' => now(),
         ]);
+
+        event(new LoanApproved($loan));
 
         return $loan;
     }
