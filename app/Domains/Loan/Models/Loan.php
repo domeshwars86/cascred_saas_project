@@ -5,6 +5,7 @@ namespace App\Domains\Loan\Models;
 use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
+use App\Domains\EMI\Models\EmiInstallment;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
 use App\Enums\InterestMethod;
 use App\Enums\LoanStatus;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -84,5 +86,13 @@ class Loan extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by_user_id');
+    }
+
+    /**
+     * @return HasMany<EmiInstallment, $this>
+     */
+    public function installments(): HasMany
+    {
+        return $this->hasMany(EmiInstallment::class);
     }
 }
