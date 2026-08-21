@@ -2,6 +2,7 @@
 
 namespace App\Domains\Company\Models;
 
+use App\Domains\Branch\Models\Branch;
 use App\Domains\Shared\Models\Tenant;
 use App\Enums\CompanyStatus;
 use App\Models\User;
@@ -48,5 +49,13 @@ class Company extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * @return HasMany<Branch, $this>
+     */
+    public function branches(): HasMany
+    {
+        return $this->hasMany(Branch::class);
     }
 }

@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Domains\Branch\Models;
+
+use App\Domains\Company\Models\Company;
+use App\Domains\Shared\Models\Concerns\BelongsToCompany;
+use App\Enums\BranchStatus;
+use Database\Factories\BranchFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A Branch is a physical or operational location of a Company. Employees,
+ * Customers, and Loans will scope down to a Branch as those domains land.
+ *
+ * The first real (non-fixture) consumer of BelongsToCompany: queries are
+ * automatically scoped to the current company, and company_id is
+ * auto-filled on create when not given explicitly.
+ */
+#[Fillable(['company_id', 'name', 'slug', 'status'])]
+class Branch extends Model
+{
+    /** @use HasFactory<BranchFactory> */
+    use BelongsToCompany, HasFactory, SoftDeletes;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => BranchStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+}
