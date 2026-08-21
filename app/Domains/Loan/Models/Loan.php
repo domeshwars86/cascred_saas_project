@@ -6,6 +6,7 @@ use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\EMI\Models\EmiInstallment;
+use App\Domains\Payment\Models\Payment;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
 use App\Enums\InterestMethod;
 use App\Enums\LoanStatus;
@@ -94,5 +95,13 @@ class Loan extends Model
     public function installments(): HasMany
     {
         return $this->hasMany(EmiInstallment::class);
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 }
