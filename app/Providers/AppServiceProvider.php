@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domains\Shared\Services\CurrentCompany;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,5 +31,11 @@ class AppServiceProvider extends ServiceProvider
         Factory::guessFactoryNamesUsing(
             fn (string $modelName) => 'Database\\Factories\\'.class_basename($modelName).'Factory'
         );
+
+        // Laravel's pagination views default to Tailwind; set once here so
+        // every current and future ->links() call renders Bootstrap 5,
+        // matching the frontend stack decision - not something each view
+        // should need to remember individually.
+        Paginator::useBootstrapFive();
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Auth\Http\Controllers\ProfileController;
+use App\Domains\Loan\Http\Controllers\LoanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,6 +20,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/company/pending', function () {
         return view('company.pending');
     })->name('company.pending');
+});
+
+Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
+    Route::resource('loans', LoanController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
+    Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
+    Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
 });
 
 require __DIR__.'/auth.php';
