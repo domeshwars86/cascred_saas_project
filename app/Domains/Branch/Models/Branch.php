@@ -3,6 +3,7 @@
 namespace App\Domains\Branch\Models;
 
 use App\Domains\Company\Models\Company;
+use App\Domains\Employee\Models\Employee;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
 use App\Enums\BranchStatus;
 use Database\Factories\BranchFactory;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -42,5 +44,13 @@ class Branch extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * @return HasMany<Employee, $this>
+     */
+    public function employees(): HasMany
+    {
+        return $this->hasMany(Employee::class);
     }
 }
