@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Domains\Customer\Models;
+
+use App\Domains\Branch\Models\Branch;
+use App\Domains\Company\Models\Company;
+use App\Domains\Shared\Models\Concerns\BelongsToCompany;
+use App\Enums\CustomerStatus;
+use Database\Factories\CustomerFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * A Customer is a borrower registered under a Company, always at a specific
+ * Branch (unlike Employee, where branch_id is optional for HQ staff -
+ * customers are onboarded locally, and branch-level attribution is needed
+ * for CLAUDE.md #48's "Branch Performance" dashboard requirement).
+ *
+ * Deliberately minimal: no KYC documents (PAN/Aadhaar/photos) here - that's
+ * its own domain per CLAUDE.md #36, with its own security requirements
+ * (private storage, masking, access authorization) that don't belong
+ * bolted onto this record.
+ */
+#[Fillable(['company_id', 'branch_id', 'customer_code', 'name', 'phone', 'status'])]
+class Customer extends Model
+{
+    /** @use HasFactory<CustomerFactory> */
+    use BelongsToCompany, HasFactory, SoftDeletes;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => CustomerStatus::class,
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * @return BelongsTo<Branch, $this>
+     */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+}

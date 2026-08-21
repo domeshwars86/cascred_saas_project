@@ -3,6 +3,7 @@
 namespace App\Domains\Company\Models;
 
 use App\Domains\Branch\Models\Branch;
+use App\Domains\Customer\Models\Customer;
 use App\Domains\Employee\Models\Employee;
 use App\Domains\Shared\Models\Tenant;
 use App\Enums\CompanyStatus;
@@ -66,5 +67,13 @@ class Company extends Model
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);
+    }
+
+    /**
+     * @return HasMany<Customer, $this>
+     */
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class);
     }
 }
