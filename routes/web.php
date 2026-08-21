@@ -2,6 +2,7 @@
 
 use App\Domains\Auth\Http\Controllers\ProfileController;
 use App\Domains\Loan\Http\Controllers\LoanController;
+use App\Domains\Payment\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -27,6 +28,7 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
     Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
+    Route::post('/loans/{loan}/payments', [PaymentController::class, 'store'])->name('loans.payments.store');
 });
 
 require __DIR__.'/auth.php';

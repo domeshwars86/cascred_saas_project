@@ -68,8 +68,40 @@
         </div>
     </div>
 
+    @can('create', [\App\Domains\Payment\Models\Payment::class, $loan])
+        @if ($loan->status === \App\Enums\LoanStatus::Disbursed)
+            <div class="card mb-3">
+                <div class="card-header bg-white">{{ __('Record Payment') }}</div>
+                <div class="card-body">
+                    <form method="POST" action="{{ route('loans.payments.store', $loan) }}" class="row g-2 align-items-end">
+                        @csrf
+                        <div class="col-md-3">
+                            <x-input-label for="amount" :value="__('Amount')" />
+                            <x-text-input id="amount" name="amount" type="number" step="0.01" min="0.01" required />
+                        </div>
+                        <div class="col-md-3">
+                            <x-input-label for="method" :value="__('Method')" />
+                            <select id="method" name="method" class="form-select" required>
+                                @foreach (\App\Enums\PaymentMethod::cases() as $method)
+                                    <option value="{{ $method->value }}">{{ ucfirst(str_replace('_', ' ', $method->value)) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <x-input-label for="paid_at" :value="__('Paid On')" />
+                            <x-text-input id="paid_at" name="paid_at" type="date" :value="now()->format('Y-m-d')" required />
+                        </div>
+                        <div class="col-md-3">
+                            <x-primary-button class="w-100">{{ __('Record Payment') }}</x-primary-button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+    @endcan
+
     @if ($loan->installments->isNotEmpty())
-        <div class="card">
+        <div class="card mb-3">
             <div class="card-header bg-white">{{ __('EMI Schedule') }}</div>
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
@@ -94,6 +126,36 @@
                                 <td class="text-end">{{ number_format((float) $installment->interest_component, 2) }}</td>
                                 <td class="text-end">{{ number_format((float) $installment->outstanding_principal_after, 2) }}</td>
                                 <td><span class="badge text-bg-light border">{{ $installment->status->value }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    @if ($loan->payments->isNotEmpty())
+        <div class="card">
+            <div class="card-header bg-white">{{ __('Payment History') }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Date') }}</th>
+                            <th class="text-end">{{ __('Amount') }}</th>
+                            <th class="text-end">{{ __('Interest') }}</th>
+                            <th class="text-end">{{ __('Principal') }}</th>
+                            <th>{{ __('Method') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($loan->payments()->latest('paid_at')->get() as $payment)
+                            <tr>
+                                <td>{{ $payment->paid_at->format('Y-m-d') }}</td>
+                                <td class="text-end">{{ number_format((float) $payment->amount, 2) }}</td>
+                                <td class="text-end">{{ number_format((float) $payment->allocated_interest, 2) }}</td>
+                                <td class="text-end">{{ number_format((float) $payment->allocated_principal, 2) }}</td>
+                                <td>{{ ucfirst(str_replace('_', ' ', $payment->method->value)) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

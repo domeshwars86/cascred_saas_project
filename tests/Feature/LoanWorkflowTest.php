@@ -185,7 +185,14 @@ class LoanWorkflowTest extends TestCase
 
         $response = $this->actingAs($userFromOtherCompany)->post(route('loans.approve', $loan));
 
-        $response->assertForbidden();
+        // 404, not 403: EnsureCompanyContext resolves the acting user's
+        // company before route-model-binding runs, so the loan (scoped to
+        // a different company) never resolves at all - the request never
+        // reaches LoanPolicy. This is the correct, safer behavior for
+        // multi-tenant isolation: it doesn't confirm to an unauthorized
+        // caller that a resource with this id exists in another tenant's
+        // space, which a 403 would.
+        $response->assertNotFound();
         $this->assertSame(LoanStatus::Pending, $loan->fresh()->status);
     }
 
