@@ -4,6 +4,7 @@ namespace App\Domains\Customer\Models;
 
 use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Models\Company;
+use App\Domains\Loan\Models\Loan;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
 use App\Enums\CustomerStatus;
 use Database\Factories\CustomerFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -54,5 +56,13 @@ class Customer extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * @return HasMany<Loan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
     }
 }

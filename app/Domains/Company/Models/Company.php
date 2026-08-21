@@ -5,6 +5,7 @@ namespace App\Domains\Company\Models;
 use App\Domains\Branch\Models\Branch;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\Employee\Models\Employee;
+use App\Domains\Loan\Models\Loan;
 use App\Domains\Shared\Models\Tenant;
 use App\Enums\CompanyStatus;
 use App\Models\User;
@@ -75,5 +76,13 @@ class Company extends Model
     public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
+    }
+
+    /**
+     * @return HasMany<Loan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
     }
 }
