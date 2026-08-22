@@ -3,6 +3,7 @@
 use App\Domains\Auth\Http\Controllers\Api\AuthTokenController;
 use App\Domains\Customer\Http\Controllers\Api\CustomerApiController;
 use App\Domains\Loan\Http\Controllers\Api\LoanApiController;
+use App\Domains\Payment\Http\Controllers\Api\PaymentApiController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +39,12 @@ Route::prefix('v1')->group(function () {
             // but named consistently under api.* anyway rather than only
             // where a collision happens to exist today.
             Route::apiResource('customers', CustomerApiController::class)->only(['index', 'show']);
+
+            // Nested under the owning loan, matching the web route shape
+            // (loans.payments.store) rather than a flat /api/v1/payments -
+            // a Payment always belongs to exactly one Loan.
+            Route::get('/loans/{loan}/payments', [PaymentApiController::class, 'index'])->name('loans.payments.index');
+            Route::post('/loans/{loan}/payments', [PaymentApiController::class, 'store'])->name('loans.payments.store');
         });
     });
 });

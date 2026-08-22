@@ -244,9 +244,10 @@ Named explicitly so they read as scoped-out, not forgotten:
   channel only for now; each notification class needs a real provider
   integration this environment doesn't have credentials for before
   adding e.g. `toMail()`.
-- **Most of the API surface** (§8) — `/api/v1/loans` and
-  `/api/v1/customers` (both read-only) exist so far. Payments and write
-  operations follow the same shape when built.
+- **The rest of the API surface** — Loans, Customers, and Payments
+  (§8) cover CLAUDE.md #37's own three example resources; anything
+  beyond those (Branches, Employees, Reports, ...) follows the same
+  pattern when there's a real need.
 
 ## 8. REST API
 
@@ -289,3 +290,38 @@ Named explicitly so they read as scoped-out, not forgotten:
   is via `$user->tokens()->delete()`. A deliberate default, not
   evaluated against CasCred's specific needs yet — worth revisiting if
   a real API consumer's security requirements call for it.
+- **Payments is the one write resource so far**
+  (`POST /api/v1/loans/{loan}/payments`) — it doesn't get its own,
+  looser rules just for being an API endpoint: the exact same
+  `PaymentPolicy` check and the exact same `RecordAuditLogAction` call
+  the web `PaymentController` makes, so a payment recorded via the API
+  is exactly as real and exactly as audited (CLAUDE.md #35) as one
+  recorded through the browser. The one genuinely API-specific addition
+  is an optional `idempotency_key` — `RecordPaymentAction` already
+  supported one (CLAUDE.md #22), the web form just never had a reason to
+  use it, since a human clicking a button once doesn't have the
+  automatic-retry problem an API client or webhook redelivery does. A
+  replayed key returns `200` with the original payment rather than a
+  second `201` — checked via `wasRecentlyCreated`, not assumed.
+- **A real, non-test bug found and fixed while building this**:
+  `CompanyAdminRecipients::forCompany($companyId)` (feeds every loan/
+  payment notification listener) used to rely on spatie/laravel-
+  permission's team-scoped `role()` helper, which — with teams enabled —
+  filters by whatever `PermissionRegistrar::setPermissionsTeamId()` was
+  last called with *globally*, not by the `$companyId` argument actually
+  passed in. That's only guaranteed to match inside an HTTP request that
+  already ran `EnsureCompanyContext` (§2.3); calling it from an Action
+  invoked directly — which is exactly what a Loan disbursement's
+  notification listener does — could throw `RoleDoesNotExist` for a
+  company that has a perfectly good Admin role, just not one visible
+  under whatever team id happened to be ambient at that moment. Every
+  test in this codebase happened to call an admin-role-assignment helper
+  first, which incidentally always left the team id correct — the same
+  "test setup did by hand what a middleware/explicit lookup should have
+  done" pattern §2.4 already called out once. Fixed by querying
+  `model_has_roles` directly with an explicit `role_id` (itself already
+  scoped to `$companyId` via the Role lookup), removing the dependency on
+  ambient global state entirely — see `CompanyAdminRecipientsTest`,
+  which deliberately sets the ambient team id to a *different* company
+  (and separately, to nothing at all) in every case, verified to fail
+  against the old implementation before being kept.
