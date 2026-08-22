@@ -76,6 +76,8 @@ class SettingsWorkflowTest extends TestCase
             'default_tenure_months' => 12,
             'min_loan_amount' => 5000,
             'max_loan_amount' => 200000,
+            'grace_period_days' => 5,
+            'penalty_rate_percentage' => 2.5,
         ]);
 
         $response->assertRedirect(route('settings.edit'));
@@ -85,6 +87,8 @@ class SettingsWorkflowTest extends TestCase
             'default_tenure_months' => 12,
             'min_loan_amount' => '5000.00',
             'max_loan_amount' => '200000.00',
+            'grace_period_days' => 5,
+            'penalty_rate_percentage' => '2.50',
         ]);
     }
 
@@ -95,7 +99,12 @@ class SettingsWorkflowTest extends TestCase
         app(CurrentCompany::class)->set($company);
         CompanySetting::factory()->for($company)->create(['default_interest_rate' => 10]);
 
-        $this->actingAs($user)->put(route('settings.update'), ['default_interest_rate' => 18]);
+        // grace_period_days is required by UpdateCompanySettingRequest even
+        // though this test isn't exercising it - the DTO's own "3 if
+        // absent" fallback (UpdateCompanySettingDTO::fromArray) only
+        // applies to a value that made it past validation, not a missing
+        // required field.
+        $this->actingAs($user)->put(route('settings.update'), ['default_interest_rate' => 18, 'grace_period_days' => 3]);
 
         $this->assertSame(1, CompanySetting::where('company_id', $company->id)->count());
         $this->assertSame('18.00', CompanySetting::where('company_id', $company->id)->first()->default_interest_rate);
@@ -113,6 +122,46 @@ class SettingsWorkflowTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('max_loan_amount');
+    }
+
+    public function test_grace_period_days_is_required(): void
+    {
+        $company = Company::factory()->create();
+        $user = $this->adminInCompany($company);
+        app(CurrentCompany::class)->set($company);
+
+        $response = $this->actingAs($user)->put(route('settings.update'), []);
+
+        $response->assertSessionHasErrors('grace_period_days');
+    }
+
+    public function test_penalty_rate_percentage_cannot_exceed_100(): void
+    {
+        $company = Company::factory()->create();
+        $user = $this->adminInCompany($company);
+        app(CurrentCompany::class)->set($company);
+
+        $response = $this->actingAs($user)->put(route('settings.update'), [
+            'grace_period_days' => 3,
+            'penalty_rate_percentage' => 150,
+        ]);
+
+        $response->assertSessionHasErrors('penalty_rate_percentage');
+    }
+
+    public function test_penalty_rate_percentage_can_be_left_blank_to_charge_no_penalty(): void
+    {
+        $company = Company::factory()->create();
+        $user = $this->adminInCompany($company);
+        app(CurrentCompany::class)->set($company);
+
+        $response = $this->actingAs($user)->put(route('settings.update'), ['grace_period_days' => 3]);
+
+        $response->assertRedirect(route('settings.edit'));
+        $this->assertDatabaseHas('company_settings', [
+            'company_id' => $company->id,
+            'penalty_rate_percentage' => null,
+        ]);
     }
 
     public function test_settings_are_isolated_per_company(): void

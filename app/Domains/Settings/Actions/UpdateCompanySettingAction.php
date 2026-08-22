@@ -21,6 +21,8 @@ class UpdateCompanySettingAction
                 'default_tenure_months' => $dto->defaultTenureMonths,
                 'min_loan_amount' => $dto->minLoanAmount,
                 'max_loan_amount' => $dto->maxLoanAmount,
+                'grace_period_days' => $dto->gracePeriodDays,
+                'penalty_rate_percentage' => $dto->penaltyRatePercentage,
             ],
         );
     }

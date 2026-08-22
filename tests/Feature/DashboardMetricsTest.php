@@ -6,6 +6,7 @@ use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\EMI\Actions\GenerateEMIScheduleAction;
+use App\Domains\EMI\Actions\MarkOverdueInstallmentsAction;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Payment\Actions\RecordPaymentAction;
 use App\Domains\Shared\Services\CurrentCompany;
@@ -70,7 +71,7 @@ class DashboardMetricsTest extends TestCase
         $response->assertViewHas('outstandingPrincipal', '600.00');
     }
 
-    public function test_overdue_loans_count_installments_past_due_and_unpaid(): void
+    public function test_overdue_loans_count_installments_marked_overdue_by_the_daily_job(): void
     {
         $company = Company::factory()->create();
         app(CurrentCompany::class)->set($company);
@@ -81,8 +82,13 @@ class DashboardMetricsTest extends TestCase
             'tenure_months' => 2,
         ]);
         // Disbursed 3 months ago: both installments (due at +1 and +2
-        // months) are now in the past and unpaid.
+        // months) are well past their due date - loans:mark-overdue
+        // (MarkOverdueInstallmentsAction) is what actually flags them
+        // Overdue, per docs/domains/loan-emi-calculation.md #8; the
+        // dashboard only counts what that job has already marked, it
+        // doesn't compute "overdue" itself.
         app(GenerateEMIScheduleAction::class)->handle($loan, CarbonImmutable::now()->subMonths(3));
+        app(MarkOverdueInstallmentsAction::class)->handle();
 
         $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -98,6 +104,24 @@ class DashboardMetricsTest extends TestCase
         $loan = $this->loanFor($company, ['status' => LoanStatus::Disbursed, 'tenure_months' => 2]);
         // Disbursed today: due dates are in the future.
         app(GenerateEMIScheduleAction::class)->handle($loan, CarbonImmutable::now());
+        app(MarkOverdueInstallmentsAction::class)->handle();
+
+        $response = $this->actingAs($user)->get(route('dashboard'));
+
+        $response->assertViewHas('overdueLoanCount', 0);
+    }
+
+    public function test_a_past_due_installment_not_yet_processed_by_the_daily_job_is_not_counted(): void
+    {
+        $company = Company::factory()->create();
+        app(CurrentCompany::class)->set($company);
+        $user = User::factory()->create(['company_id' => $company->id]);
+
+        $loan = $this->loanFor($company, ['status' => LoanStatus::Disbursed, 'tenure_months' => 2]);
+        // Past due, but loans:mark-overdue hasn't run yet - still Pending,
+        // so the dashboard (which reads the stored status, not due_date)
+        // correctly doesn't count it until the job does.
+        app(GenerateEMIScheduleAction::class)->handle($loan, CarbonImmutable::now()->subMonths(3));
 
         $response = $this->actingAs($user)->get(route('dashboard'));
 

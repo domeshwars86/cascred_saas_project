@@ -49,6 +49,28 @@
                     </div>
                 </div>
 
+                <hr>
+                <p class="text-muted small">
+                    {{ __('These control when a missed EMI is marked overdue and how much penalty is charged, one time, when it happens.') }}
+                </p>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <x-input-label for="grace_period_days" :value="__('Grace Period (days after due date)')" />
+                        <x-text-input id="grace_period_days" name="grace_period_days" type="number" step="1" min="0" max="30"
+                                      :value="old('grace_period_days', $setting?->grace_period_days ?? 3)" required />
+                        <x-input-error :messages="$errors->get('grace_period_days')" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <x-input-label for="penalty_rate_percentage" :value="__('Penalty Rate (% of overdue EMI)')" />
+                        <x-text-input id="penalty_rate_percentage" name="penalty_rate_percentage" type="number" step="0.01" min="0" max="100"
+                                      :value="old('penalty_rate_percentage', $setting?->penalty_rate_percentage)" />
+                        <div class="form-text">{{ __('Leave blank to charge no penalty at all.') }}</div>
+                        <x-input-error :messages="$errors->get('penalty_rate_percentage')" />
+                    </div>
+                </div>
+
                 <div class="d-flex justify-content-end">
                     <x-primary-button>{{ __('Save Settings') }}</x-primary-button>
                 </div>

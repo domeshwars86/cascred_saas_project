@@ -24,10 +24,12 @@ use Illuminate\View\View;
  * which need their own grouping/comparison design, not a quick addition
  * here.
  *
- * "Overdue" is computed live from due_date, not from EmiInstallment's
- * stored Overdue status - nothing in this codebase sets that status yet
- * (it would need a scheduled command, not built). The stored enum case
- * exists for when that job is added; the dashboard doesn't depend on it.
+ * "Overdue" reads EmiInstallment's stored Overdue status, set daily by
+ * loans:mark-overdue (MarkOverdueInstallmentsAction) - not computed live
+ * from due_date, since "overdue" has meant "past due_date +
+ * grace_period_days" (a per-company setting) since
+ * docs/domains/loan-emi-calculation.md #8 was confirmed, and only that
+ * job knows each installment's company's grace period.
  */
 class DashboardController extends Controller
 {
@@ -40,8 +42,7 @@ class DashboardController extends Controller
             'totalLoans' => Loan::count(),
             'pendingApprovals' => Loan::where('status', LoanStatus::Pending)->count(),
             'outstandingPrincipal' => bcsub($totalPrincipalScheduled, $totalPrincipalPaid, 2),
-            'overdueLoanCount' => EmiInstallment::where('due_date', '<', today())
-                ->whereIn('status', [InstallmentStatus::Pending, InstallmentStatus::PartiallyPaid])
+            'overdueLoanCount' => EmiInstallment::where('status', InstallmentStatus::Overdue)
                 ->distinct('loan_id')
                 ->count('loan_id'),
             // bcadd(..., '0', 2) normalizes to a fixed 2-decimal string:

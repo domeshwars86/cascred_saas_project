@@ -166,6 +166,44 @@ class RecordPaymentActionTest extends TestCase
         $this->assertSame('33.34', $installments[2]->paid_principal);
     }
 
+    public function test_a_payment_clears_penalty_before_interest_and_principal(): void
+    {
+        $loan = $this->loanWithSchedule('1000.00', '0.00', 2); // zero interest: EMI = 500.00 each
+        $firstInstallment = $loan->installments()->orderBy('installment_number')->first();
+
+        // Simulates what MarkOverdueInstallmentsAction would have already
+        // charged - this test isolates RecordPaymentAction's allocation
+        // order (docs/domains/loan-emi-calculation.md #5), not the
+        // overdue/penalty detection itself (covered by
+        // MarkOverdueInstallmentsActionTest).
+        $firstInstallment->update(['status' => InstallmentStatus::Overdue, 'penalty_amount' => '50.00']);
+
+        // Less than penalty + principal (50 + 500) - proving penalty is
+        // deducted first, not principal.
+        app(RecordPaymentAction::class)->handle($loan, '200.00', CarbonImmutable::now(), PaymentMethod::Cash);
+
+        $firstInstallment->refresh();
+        $this->assertSame('50.00', $firstInstallment->paid_penalty);
+        $this->assertSame('0.00', $firstInstallment->paid_interest);
+        $this->assertSame('150.00', $firstInstallment->paid_principal);
+        $this->assertSame(InstallmentStatus::PartiallyPaid, $firstInstallment->status);
+    }
+
+    public function test_a_payment_does_not_recharge_penalty_already_paid(): void
+    {
+        $loan = $this->loanWithSchedule('1000.00', '0.00', 2);
+        $firstInstallment = $loan->installments()->orderBy('installment_number')->first();
+        $firstInstallment->update(['status' => InstallmentStatus::Overdue, 'penalty_amount' => '50.00']);
+
+        app(RecordPaymentAction::class)->handle($loan, '50.00', CarbonImmutable::now(), PaymentMethod::Cash);
+        app(RecordPaymentAction::class)->handle($loan, '500.00', CarbonImmutable::now(), PaymentMethod::Cash);
+
+        $firstInstallment->refresh();
+        $this->assertSame('50.00', $firstInstallment->paid_penalty);
+        $this->assertSame('500.00', $firstInstallment->paid_principal);
+        $this->assertSame(InstallmentStatus::Paid, $firstInstallment->status);
+    }
+
     public function test_payment_and_allocations_are_scoped_to_current_company(): void
     {
         $loanA = $this->loanWithSchedule('1000.00', '0.00', 2);
