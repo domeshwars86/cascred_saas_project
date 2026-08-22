@@ -41,6 +41,8 @@ class SeedDefaultRolesForCompanyAction
             PermissionEnum::LoanApprove->value,
             PermissionEnum::LoanReject->value,
             PermissionEnum::LoanDisburse->value,
+            PermissionEnum::DocumentUpload->value,
+            PermissionEnum::DocumentView->value,
             PermissionEnum::ReportView->value,
         ]);
     }

@@ -4,6 +4,7 @@ use App\Domains\Auth\Http\Controllers\ProfileController;
 use App\Domains\Branch\Http\Controllers\BranchController;
 use App\Domains\Customer\Http\Controllers\CustomerController;
 use App\Domains\Dashboard\Http\Controllers\DashboardController;
+use App\Domains\Document\Http\Controllers\DocumentController;
 use App\Domains\Employee\Http\Controllers\EmployeeController;
 use App\Domains\Loan\Http\Controllers\LoanController;
 use App\Domains\Payment\Http\Controllers\PaymentController;
@@ -37,6 +38,9 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
     Route::resource('branches', BranchController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('employees', EmployeeController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('customers', CustomerController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+    Route::resource('customers.documents', DocumentController::class)->only(['index', 'store']);
+    Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
 
     Route::get('/reports/loans', [ReportController::class, 'loans'])->name('reports.loans');
     Route::get('/reports/loans/export', [ReportController::class, 'exportLoans'])->name('reports.loans.export');

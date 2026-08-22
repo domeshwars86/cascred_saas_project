@@ -1,6 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="h4 mb-0">{{ __('Edit Customer') }}</h2>
+        <div class="d-flex align-items-center justify-content-between">
+            <h2 class="h4 mb-0">{{ __('Edit Customer') }}</h2>
+            @can('document.view')
+                <a href="{{ route('customers.documents.index', $customer) }}" class="btn btn-outline-dark btn-sm">
+                    {{ __('Documents') }}
+                </a>
+            @endcan
+        </div>
     </x-slot>
 
     <div class="card">

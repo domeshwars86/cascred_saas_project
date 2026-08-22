@@ -31,6 +31,10 @@ enum Permission: string
 
     case PaymentCreate = 'payment.create';
 
+    case DocumentUpload = 'document.upload';
+    case DocumentView = 'document.view';
+    case DocumentDelete = 'document.delete';
+
     case ReportView = 'report.view';
     case ReportExport = 'report.export';
 

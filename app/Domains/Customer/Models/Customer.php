@@ -4,6 +4,7 @@ namespace App\Domains\Customer\Models;
 
 use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Models\Company;
+use App\Domains\Document\Models\Document;
 use App\Domains\KYC\Models\KycDetail;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
@@ -23,12 +24,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * customers are onboarded locally, and branch-level attribution is needed
  * for CLAUDE.md #48's "Branch Performance" dashboard requirement).
  *
- * Deliberately minimal: no KYC document FILES (scanned PAN/Aadhaar
- * images, photos) here - that's the separate "Document" domain per
- * CLAUDE.md #10, with its own security requirements (private storage,
- * secure download authorization) that don't belong bolted onto this
- * record. KYC identity DATA (PAN/Aadhaar numbers, verification status)
- * lives in the related KycDetail.
+ * Deliberately minimal: no KYC document FILE contents live on this model
+ * itself - uploaded files (scanned PAN/Aadhaar images, photos) are the
+ * separate "Document" domain per CLAUDE.md #10, with its own security
+ * requirements (private storage, secure download authorization). KYC
+ * identity DATA (PAN/Aadhaar numbers, verification status) lives in the
+ * related KycDetail.
  */
 #[Fillable(['company_id', 'branch_id', 'customer_code', 'name', 'phone', 'status'])]
 class Customer extends Model
@@ -76,5 +77,13 @@ class Customer extends Model
     public function kycDetail(): HasOne
     {
         return $this->hasOne(KycDetail::class);
+    }
+
+    /**
+     * @return HasMany<Document, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
     }
 }
