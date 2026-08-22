@@ -1,7 +1,34 @@
 <?php
 
+use App\Domains\Auth\Http\Controllers\ProfileController;
+use App\Domains\Dashboard\Http\Controllers\DashboardController;
+use App\Domains\Loan\Http\Controllers\LoanController;
+use App\Domains\Payment\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified', 'company.context'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/company/pending', function () {
+        return view('company.pending');
+    })->name('company.pending');
+});
+
+Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
+    Route::resource('loans', LoanController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
+    Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
+    Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
+    Route::post('/loans/{loan}/payments', [PaymentController::class, 'store'])->name('loans.payments.store');
+});
+
+require __DIR__.'/auth.php';
