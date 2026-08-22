@@ -140,6 +140,26 @@ which leaks less than a 403 would.
   on a schedule) to bring every company's Admin role back up to date;
   non-Admin roles are left alone, since their permission sets are a
   deliberate business choice, not "give them everything new."
+- **Flagged, not fixed: `CreateEmployeeAction`'s `$user->assignRole($role)`
+  shares `CompanyAdminRecipients`' old assumption.** spatie/laravel-
+  permission's `assignRole()` writes the pivot row's team column from
+  `getPermissionsTeamId()` — the *ambient* global team id — not from the
+  `Role` model's own `company_id`, even when you pass it an
+  already-resolved, already-company-scoped `Role` instance (there's no
+  parameter to override this per call). Today this is safe *by
+  construction*, not by design: `CreateEmployeeAction` is only ever
+  invoked from `EmployeeController`, inside a request `company.context`
+  has already run for, where the ambient team id and the employee's own
+  `company_id` are always the same value. It would stop being safe the
+  same way `CompanyAdminRecipients` did — a console command or queued job
+  provisioning employees across companies in one process, for instance.
+  Not rewritten now: unlike `CompanyAdminRecipients`, there's no
+  reproducing test proving it's currently broken, and Spatie gives no
+  clean way to override the pivot's team value short of bypassing
+  `assignRole()` entirely and writing the `model_has_roles` row directly
+  — a bigger, more invasive change than the risk currently justifies
+  (CLAUDE.md #7). Worth revisiting the moment a non-HTTP invocation path
+  for this Action is ever added.
 
 ## 4. Domain Map
 
