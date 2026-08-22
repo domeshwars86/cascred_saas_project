@@ -244,9 +244,9 @@ Named explicitly so they read as scoped-out, not forgotten:
   channel only for now; each notification class needs a real provider
   integration this environment doesn't have credentials for before
   adding e.g. `toMail()`.
-- **Most of the API surface** (§8) — only `/api/v1/loans` (read-only)
-  exists so far, as the first example of the pattern. Customers,
-  Payments, and write operations follow the same shape when built.
+- **Most of the API surface** (§8) — `/api/v1/loans` and
+  `/api/v1/customers` (both read-only) exist so far. Payments and write
+  operations follow the same shape when built.
 
 ## 8. REST API
 

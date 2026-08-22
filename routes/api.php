@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Auth\Http\Controllers\Api\AuthTokenController;
+use App\Domains\Customer\Http\Controllers\Api\CustomerApiController;
 use App\Domains\Loan\Http\Controllers\Api\LoanApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,12 @@ Route::prefix('v1')->group(function () {
         // directly, so the group is wrapped in a name prefix instead.
         Route::name('api.')->group(function () {
             Route::apiResource('loans', LoanApiController::class)->only(['index', 'show']);
+            // customers.index collides with the web CustomerController's
+            // route name the same way loans.index did - customers.show has
+            // no web equivalent (that resource never registered 'show'),
+            // but named consistently under api.* anyway rather than only
+            // where a collision happens to exist today.
+            Route::apiResource('customers', CustomerApiController::class)->only(['index', 'show']);
         });
     });
 });
