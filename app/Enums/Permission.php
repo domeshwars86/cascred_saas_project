@@ -40,5 +40,15 @@ enum Permission: string
 
     case SettingsUpdate = 'settings.update';
 
+    // Deliberately NOT wired into any web route, Policy, or company-scoped
+    // Role: a database backup/restore covers every company at once in
+    // CasCred's shared single-database architecture (see BackupLog's
+    // docblock in App\Domains\Backup), so no single company's Admin
+    // holding this permission would be safe to enforce it against - that
+    // would let one tenant overwrite every other tenant's data. Restoring
+    // is a console-only operation (`backup:restore`), gated by server/
+    // deploy access instead of an in-app permission. This case stays
+    // defined (matching CLAUDE.md #15's example list) as a reserved name,
+    // not a currently-enforced check.
     case BackupRestore = 'backup.restore';
 }
