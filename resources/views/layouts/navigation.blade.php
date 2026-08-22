@@ -27,6 +27,11 @@
                         {{ __('Branches') }}
                     </x-nav-link>
                 </li>
+                <li class="nav-item">
+                    <x-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')">
+                        {{ __('Employees') }}
+                    </x-nav-link>
+                </li>
             </ul>
 
             <ul class="navbar-nav">
