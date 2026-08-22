@@ -66,7 +66,14 @@ class LoanController extends Controller
 
     public function show(Loan $loan): View
     {
-        $loan->load(['customer', 'branch', 'approvedBy', 'installments' => fn ($query) => $query->orderBy('installment_number')]);
+        $loan->load([
+            'customer', 'branch', 'approvedBy',
+            'installments' => fn ($query) => $query->orderBy('installment_number'),
+            // Was a fresh $loan->payments()->latest('paid_at')->get() query
+            // inside the view - eager-loaded here instead, same reasoning
+            // as installments above.
+            'payments' => fn ($query) => $query->orderBy('paid_at', 'desc'),
+        ]);
 
         return view('loans.show', ['loan' => $loan]);
     }
