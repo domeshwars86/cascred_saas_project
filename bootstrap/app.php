@@ -10,6 +10,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -28,6 +29,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company.context' => EnsureCompanyContext::class,
         ]);
+
+        // Laravel doesn't enable the 'api' rate limiter by default - it's
+        // opt-in via this call. CLAUDE.md #38 requires API rate limiting
+        // explicitly; without this, routes/api.php would have none at all.
+        // 60 requests/minute per authenticated user (or IP, if
+        // unauthenticated) is Laravel's built-in default for this limiter.
+        $middleware->throttleApi();
 
         // Without this, EnsureCompanyContext runs AFTER SubstituteBindings
         // (which resolves {loan} etc. route parameters into models) since

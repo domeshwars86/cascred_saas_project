@@ -1,0 +1,36 @@
+<?php
+
+use App\Domains\Auth\Http\Controllers\Api\AuthTokenController;
+use App\Domains\Loan\Http\Controllers\Api\LoanApiController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| CLAUDE.md #37: versioned (/api/v1/...), API Resources (never raw
+| Eloquent models), consistent structure. #38: authenticated (Sanctum
+| bearer tokens - see AuthTokenController), rate-limited (the 'api'
+| limiter is enabled globally in bootstrap/app.php via throttleApi();
+| the token endpoint below has its own, stricter limit, brute-force
+| login protection matching LoginRequest's web equivalent).
+|
+*/
+
+Route::prefix('v1')->group(function () {
+    Route::post('/auth/tokens', [AuthTokenController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('api.auth.tokens.store');
+
+    Route::middleware(['auth:sanctum', 'company.context'])->group(function () {
+        // Named explicitly (api.loans.*) rather than left as apiResource()'s
+        // default loans.index/loans.show - those names collide with the
+        // web LoanController's identically-named routes in routes/web.php.
+        // Route::apiResource()->only() doesn't take a names-per-action map
+        // directly, so the group is wrapped in a name prefix instead.
+        Route::name('api.')->group(function () {
+            Route::apiResource('loans', LoanApiController::class)->only(['index', 'show']);
+        });
+    });
+});
