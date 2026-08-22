@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Auth\Http\Controllers\ProfileController;
+use App\Domains\Branch\Http\Controllers\BranchController;
 use App\Domains\Dashboard\Http\Controllers\DashboardController;
 use App\Domains\Loan\Http\Controllers\LoanController;
 use App\Domains\Payment\Http\Controllers\PaymentController;
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
     Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
     Route::post('/loans/{loan}/payments', [PaymentController::class, 'store'])->name('loans.payments.store');
+
+    Route::resource('branches', BranchController::class)->only(['index', 'create', 'store', 'edit', 'update']);
 });
 
 require __DIR__.'/auth.php';

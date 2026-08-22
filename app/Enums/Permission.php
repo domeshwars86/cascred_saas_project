@@ -14,6 +14,12 @@ namespace App\Enums;
  */
 enum Permission: string
 {
+    case BranchCreate = 'branch.create';
+    case BranchUpdate = 'branch.update';
+
+    case EmployeeCreate = 'employee.create';
+    case EmployeeUpdate = 'employee.update';
+
     case CustomerCreate = 'customer.create';
     case CustomerUpdate = 'customer.update';
     case CustomerDelete = 'customer.delete';

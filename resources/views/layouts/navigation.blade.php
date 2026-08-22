@@ -17,6 +17,16 @@
                         {{ __('Dashboard') }}
                     </x-nav-link>
                 </li>
+                <li class="nav-item">
+                    <x-nav-link :href="route('loans.index')" :active="request()->routeIs('loans.*')">
+                        {{ __('Loans') }}
+                    </x-nav-link>
+                </li>
+                <li class="nav-item">
+                    <x-nav-link :href="route('branches.index')" :active="request()->routeIs('branches.*')">
+                        {{ __('Branches') }}
+                    </x-nav-link>
+                </li>
             </ul>
 
             <ul class="navbar-nav">
