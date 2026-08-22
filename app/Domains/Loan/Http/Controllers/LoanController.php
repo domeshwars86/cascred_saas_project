@@ -17,6 +17,7 @@ use App\Domains\Loan\Exceptions\LoanAlreadyRejectedException;
 use App\Domains\Loan\Exceptions\LoanNotApprovedException;
 use App\Domains\Loan\Http\Requests\StoreLoanRequest;
 use App\Domains\Loan\Models\Loan;
+use App\Domains\Settings\Models\CompanySetting;
 use App\Domains\Shared\Services\CurrentCompany;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
@@ -49,6 +50,7 @@ class LoanController extends Controller
         return view('loans.create', [
             'branches' => Branch::where('company_id', $companyId)->orderBy('name')->get(),
             'customers' => Customer::where('company_id', $companyId)->orderBy('name')->get(),
+            'setting' => CompanySetting::where('company_id', $companyId)->first(),
         ]);
     }
 

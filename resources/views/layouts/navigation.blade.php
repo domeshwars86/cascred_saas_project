@@ -44,6 +44,13 @@
                         </x-nav-link>
                     </li>
                 @endcan
+                @can('settings.update')
+                    <li class="nav-item">
+                        <x-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">
+                            {{ __('Settings') }}
+                        </x-nav-link>
+                    </li>
+                @endcan
             </ul>
 
             <ul class="navbar-nav">

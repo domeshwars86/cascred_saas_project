@@ -3,6 +3,7 @@
 namespace App\Domains\Loan\Http\Requests;
 
 use App\Domains\Loan\Models\Loan;
+use App\Domains\Settings\Models\CompanySetting;
 use App\Domains\Shared\Services\CurrentCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,7 @@ class StoreLoanRequest extends FormRequest
     public function rules(): array
     {
         $companyId = app(CurrentCompany::class)->id();
+        $setting = CompanySetting::where('company_id', $companyId)->first();
 
         return [
             'branch_id' => [
@@ -35,7 +37,15 @@ class StoreLoanRequest extends FormRequest
                 'integer',
                 Rule::exists('customers', 'id')->where('company_id', $companyId),
             ],
-            'principal_amount' => ['required', 'numeric', 'min:1'],
+            'principal_amount' => [
+                'required',
+                'numeric',
+                // Falls back to the global "at least 1" floor when the
+                // company hasn't set its own min_loan_amount - CompanySetting
+                // narrows the bound, it never has to be present to have one.
+                'min:'.($setting?->min_loan_amount ?? '1'),
+                ...($setting?->max_loan_amount ? ['max:'.$setting->max_loan_amount] : []),
+            ],
             'interest_rate' => ['required', 'numeric', 'min:0', 'max:100'],
             'tenure_months' => ['required', 'integer', 'min:1', 'max:360'],
         ];

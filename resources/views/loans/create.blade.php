@@ -37,19 +37,29 @@
                 <div class="row">
                     <div class="col-md-4 mb-3">
                         <x-input-label for="principal_amount" :value="__('Principal Amount')" />
-                        <x-text-input id="principal_amount" name="principal_amount" type="number" step="0.01" min="1" :value="old('principal_amount')" required />
+                        <x-text-input id="principal_amount" name="principal_amount" type="number" step="0.01"
+                                      min="{{ $setting?->min_loan_amount ?? 1 }}"
+                                      @if ($setting?->max_loan_amount) max="{{ $setting->max_loan_amount }}" @endif
+                                      :value="old('principal_amount')" required />
                         <x-input-error :messages="$errors->get('principal_amount')" />
+                        @if ($setting?->min_loan_amount || $setting?->max_loan_amount)
+                            <div class="form-text">
+                                {{ __('Allowed range: :min – :max', ['min' => $setting->min_loan_amount ?? '0', 'max' => $setting->max_loan_amount ?? __('no maximum')]) }}
+                            </div>
+                        @endif
                     </div>
 
                     <div class="col-md-4 mb-3">
                         <x-input-label for="interest_rate" :value="__('Interest Rate (% p.a.)')" />
-                        <x-text-input id="interest_rate" name="interest_rate" type="number" step="0.01" min="0" max="100" :value="old('interest_rate')" required />
+                        <x-text-input id="interest_rate" name="interest_rate" type="number" step="0.01" min="0" max="100"
+                                      :value="old('interest_rate', $setting?->default_interest_rate)" required />
                         <x-input-error :messages="$errors->get('interest_rate')" />
                     </div>
 
                     <div class="col-md-4 mb-3">
                         <x-input-label for="tenure_months" :value="__('Tenure (months)')" />
-                        <x-text-input id="tenure_months" name="tenure_months" type="number" step="1" min="1" max="360" :value="old('tenure_months')" required />
+                        <x-text-input id="tenure_months" name="tenure_months" type="number" step="1" min="1" max="360"
+                                      :value="old('tenure_months', $setting?->default_tenure_months)" required />
                         <x-input-error :messages="$errors->get('tenure_months')" />
                     </div>
                 </div>

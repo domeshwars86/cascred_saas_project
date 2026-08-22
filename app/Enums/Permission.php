@@ -38,5 +38,7 @@ enum Permission: string
     case ReportView = 'report.view';
     case ReportExport = 'report.export';
 
+    case SettingsUpdate = 'settings.update';
+
     case BackupRestore = 'backup.restore';
 }

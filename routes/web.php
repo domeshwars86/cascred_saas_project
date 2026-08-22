@@ -9,6 +9,7 @@ use App\Domains\Employee\Http\Controllers\EmployeeController;
 use App\Domains\Loan\Http\Controllers\LoanController;
 use App\Domains\Payment\Http\Controllers\PaymentController;
 use App\Domains\Report\Http\Controllers\ReportController;
+use App\Domains\Settings\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -44,6 +45,9 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
 
     Route::get('/reports/loans', [ReportController::class, 'loans'])->name('reports.loans');
     Route::get('/reports/loans/export', [ReportController::class, 'exportLoans'])->name('reports.loans.export');
+
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
 });
 
 require __DIR__.'/auth.php';
