@@ -7,6 +7,7 @@ use App\Domains\Dashboard\Http\Controllers\DashboardController;
 use App\Domains\Employee\Http\Controllers\EmployeeController;
 use App\Domains\Loan\Http\Controllers\LoanController;
 use App\Domains\Payment\Http\Controllers\PaymentController;
+use App\Domains\Report\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
     Route::resource('branches', BranchController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('employees', EmployeeController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('customers', CustomerController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+
+    Route::get('/reports/loans', [ReportController::class, 'loans'])->name('reports.loans');
+    Route::get('/reports/loans/export', [ReportController::class, 'exportLoans'])->name('reports.loans.export');
 });
 
 require __DIR__.'/auth.php';

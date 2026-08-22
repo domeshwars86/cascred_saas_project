@@ -37,6 +37,13 @@
                         {{ __('Customers') }}
                     </x-nav-link>
                 </li>
+                @can('report.view')
+                    <li class="nav-item">
+                        <x-nav-link :href="route('reports.loans')" :active="request()->routeIs('reports.*')">
+                            {{ __('Reports') }}
+                        </x-nav-link>
+                    </li>
+                @endcan
             </ul>
 
             <ul class="navbar-nav">
