@@ -2,6 +2,7 @@
 
 namespace App\Domains\KYC\Models;
 
+use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
 use App\Enums\KycStatus;
@@ -49,6 +50,14 @@ class KycDetail extends Model
             'status' => KycStatus::class,
             'verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     /**
