@@ -2,6 +2,7 @@
 
 use App\Domains\Auth\Http\Controllers\ProfileController;
 use App\Domains\Branch\Http\Controllers\BranchController;
+use App\Domains\Customer\Http\Controllers\CustomerController;
 use App\Domains\Dashboard\Http\Controllers\DashboardController;
 use App\Domains\Employee\Http\Controllers\EmployeeController;
 use App\Domains\Loan\Http\Controllers\LoanController;
@@ -34,6 +35,7 @@ Route::middleware(['auth', 'verified', 'company.context'])->group(function () {
 
     Route::resource('branches', BranchController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('employees', EmployeeController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+    Route::resource('customers', CustomerController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 });
 
 require __DIR__.'/auth.php';
