@@ -12,9 +12,9 @@ overdue/penalty rules) has its own document —
 
 Laravel 13.23, PHP 8.4.11, MySQL 8.0, Redis (via `predis`, no `phpredis`
 extension available locally), Blade + Bootstrap 5, spatie/laravel-permission
-for RBAC. A modular monolith (CLAUDE.md #8) — not microservices. Future AI
-work is a separate FastAPI service, out of scope until the core LMS is
-stable (CLAUDE.md #50).
+for RBAC, laravel/sanctum for API bearer tokens (§8). A modular monolith
+(CLAUDE.md #8) — not microservices. Future AI work is a separate FastAPI
+service, out of scope until the core LMS is stable (CLAUDE.md #50).
 
 ## 2. Multi-Tenancy
 
@@ -244,3 +244,48 @@ Named explicitly so they read as scoped-out, not forgotten:
   channel only for now; each notification class needs a real provider
   integration this environment doesn't have credentials for before
   adding e.g. `toMail()`.
+- **Most of the API surface** (§8) — only `/api/v1/loans` (read-only)
+  exists so far, as the first example of the pattern. Customers,
+  Payments, and write operations follow the same shape when built.
+
+## 8. REST API
+
+`routes/api.php`, versioned under `/api/v1`, per CLAUDE.md #37-38.
+
+- **Auth**: laravel/sanctum bearer tokens, not the web's session cookie —
+  a different credential for a different kind of client.
+  `POST /api/v1/auth/tokens` (email/password/device_name) issues one;
+  every other API route requires `Authorization: Bearer <token>` via the
+  `auth:sanctum` guard, then the same `company.context` middleware every
+  web route uses (§2.3) — tenant scoping is identical between the two,
+  not a parallel implementation. A user with no `company_id` gets a JSON
+  403 from that middleware on an API request, not the web's HTML
+  redirect — see `EnsureCompanyContext`'s docblock.
+- **Rate limiting**: `throttle:api` (60/min, keyed by user id or IP),
+  enabled via `$middleware->throttleApi()` in `bootstrap/app.php` and
+  defined in `AppServiceProvider::boot()` — Laravel's post-11 skeleton
+  doesn't auto-register what the `api` limiter name means the way the
+  classic `RouteServiceProvider` used to, so both halves are required or
+  every API request 500s. The token-issuance endpoint has its own
+  tighter limit (5/min) as brute-force protection, mirroring the web
+  login's existing `RateLimiter` usage.
+- **Responses**: `Illuminate\Http\Resources\Json\JsonResource` classes
+  only, never a raw Eloquent model — no internal foreign keys
+  (`company_id`/`branch_id`/etc.) in a response, nested objects instead,
+  money cast to string rather than a raw decimal cast that risks
+  surfacing as JSON float. `bootstrap/app.php`'s
+  `shouldRenderJsonWhen(fn ($request) => $request->is('api/*'))` means
+  uncaught exceptions on API routes already render as JSON, not an HTML
+  error page — no per-controller error handling needed for that part.
+- **Route naming**: API routes are explicitly prefixed `api.*`
+  (`api.loans.index`, not `loans.index`) — `Route::apiResource()`'s
+  default names collide with the web routes of the same resource name,
+  and whichever was registered last silently wins every `route(...)`
+  call elsewhere in the app. Caught by actually registering the routes
+  and checking `php artisan route:list --name=loans.index`, not assumed
+  safe.
+- **Token lifetime**: Sanctum's default (`config/sanctum.php`
+  `expiration => null`) — tokens don't expire on their own; revocation
+  is via `$user->tokens()->delete()`. A deliberate default, not
+  evaluated against CasCred's specific needs yet — worth revisiting if
+  a real API consumer's security requirements call for it.
