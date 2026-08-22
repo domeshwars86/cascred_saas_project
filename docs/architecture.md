@@ -156,13 +156,18 @@ which leaks less than a 403 would.
 | **Backup** | BackupLog, full-database mysqldump/restore | Platform-level, console-only — see §5 for why |
 | **Audit** | AuditLog | Append-only: `save()` throws on modifying an existing row, `delete()` throws unconditionally |
 | **Dashboard** | Read-only KPI aggregates | No Action/Service layer — CLAUDE.md #9's "don't force layers onto simple reads" |
+| **Notification** | `NotificationController` — the inbox UI (navbar bell + `/notifications`) | Ownership always checked through `$request->user()->notifications()`, never a bare id lookup on Laravel's built-in `DatabaseNotification` model — the same IDOR-prevention shape `BelongsToCompany` gives company-scoped models, applied to a per-user resource instead |
 | **Shared** | `CurrentCompany`, `BelongsToCompany`, `CompanyScope`, `EnsureCompanyContext` | The tenant-isolation mechanism itself (§2) |
 
-Loan approval/rejection/disbursement, payment receipt, and EMI overdue
-events also drive a small **notification** slice (database channel only,
-`App\Domains\{Loan,Payment}\Notifications`) — not a separate top-level
-domain folder, since each notification is owned by the domain whose event
-triggers it.
+Loan approval/rejection/disbursement and payment receipt drive the actual
+notifications (database channel only,
+`App\Domains\{Loan,Payment}\Notifications`) — owned by the domain whose
+event triggers each one, not a single top-level domain folder. EMI
+overdue detection (`MarkOverdueInstallmentsAction`) does **not** dispatch
+one yet — it only updates `EmiInstallment.status`/`penalty_amount`; a
+"your loan is overdue" notification is a reasonable future addition, not
+built speculatively here. The **Notification** domain above is only the
+shared inbox that surfaces whatever any domain has sent.
 
 ## 5. Security-Sensitive Design Decisions Worth Knowing About
 
@@ -232,8 +237,10 @@ Named explicitly so they read as scoped-out, not forgotten:
   late-payment penalty in §9 of the EMI doc; still undesigned.
 - **AI features** (credit scoring, OCR, risk engine) — a separate FastAPI
   service per CLAUDE.md #50, not started.
-- **A notification UI** — notifications are recorded (database channel)
-  but there's no bell-icon/inbox view surfacing them yet.
 - **Per-company data export/backup** — only a platform-wide backup exists
-  (§6); a company-scoped self-service export was considered and
+  (§5); a company-scoped self-service export was considered and
   explicitly deferred when Backup was scoped.
+- **Other notification channels** (Email, SMS, WhatsApp, Push) — database
+  channel only for now; each notification class needs a real provider
+  integration this environment doesn't have credentials for before
+  adding e.g. `toMail()`.

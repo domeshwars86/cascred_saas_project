@@ -7,6 +7,7 @@ use App\Domains\Dashboard\Http\Controllers\DashboardController;
 use App\Domains\Document\Http\Controllers\DocumentController;
 use App\Domains\Employee\Http\Controllers\EmployeeController;
 use App\Domains\Loan\Http\Controllers\LoanController;
+use App\Domains\Notification\Http\Controllers\NotificationController;
 use App\Domains\Payment\Http\Controllers\PaymentController;
 use App\Domains\Report\Http\Controllers\ReportController;
 use App\Domains\Settings\Http\Controllers\SettingsController;
@@ -27,6 +28,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/company/pending', function () {
         return view('company.pending');
     })->name('company.pending');
+
+    // User-scoped, not company-scoped - no company.context needed, and a
+    // user stuck on the company-pending page can still check an (empty)
+    // inbox rather than the route simply not existing for them.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });
 
 Route::middleware(['auth', 'verified', 'company.context'])->group(function () {

@@ -185,7 +185,9 @@ class PaymentWorkflowTest extends TestCase
 
         $this->actingAs($user)->get(route('loans.show', $loan))->assertOk();
 
-        // loan, customer, branch, installments, payments - one query each.
-        $this->assertSame(5, $queryCount);
+        // loan, customer, branch, installments, payments, plus the navbar's
+        // unread-notifications lookup (added when the notification inbox
+        // was built) - one query each.
+        $this->assertSame(6, $queryCount);
     }
 }

@@ -54,6 +54,30 @@
             </ul>
 
             <ul class="navbar-nav">
+                @php($unreadNotifications = Auth::user()->unreadNotifications)
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle position-relative" href="#" id="notificationsMenu" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        {{ __('Notifications') }}
+                        @if ($unreadNotifications->isNotEmpty())
+                            <span class="badge rounded-pill text-bg-danger">{{ $unreadNotifications->count() }}</span>
+                        @endif
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationsMenu" style="min-width: 20rem;">
+                        @forelse ($unreadNotifications->take(5) as $notification)
+                            <li>
+                                <a class="dropdown-item small text-wrap"
+                                   href="{{ isset($notification->data['loan_id']) ? route('loans.show', $notification->data['loan_id']) : route('notifications.index') }}">
+                                    {{ $notification->data['message'] ?? __('Notification') }}
+                                </a>
+                            </li>
+                        @empty
+                            <li><span class="dropdown-item-text small text-muted">{{ __('No new notifications.') }}</span></li>
+                        @endforelse
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small" href="{{ route('notifications.index') }}">{{ __('View all') }}</a></li>
+                    </ul>
+                </li>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="userMenu" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
