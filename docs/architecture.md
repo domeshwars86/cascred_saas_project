@@ -268,12 +268,15 @@ Named explicitly so they read as scoped-out, not forgotten:
   (§8) cover CLAUDE.md #37's own three example resources; anything
   beyond those (Branches, Employees, Reports, ...) follows the same
   pattern when there's a real need.
-- **Loan actions beyond viewing, on the portal side** — a customer can
-  see their own loan/EMI schedule/payment history (§9) but can't take
-  any action there yet (no online payment, no document upload, no
-  prepayment request). Read-only was the deliberate first scope; those
-  would each need their own authorization/validation design, not
-  assumed to be "the same as staff's version, just self-serve."
+- **Online payment and prepayment requests, on the portal side** — a
+  customer can view their own loan/EMI schedule/payment history and
+  upload their own KYC documents (§9), but can't pay online or request
+  a prepayment yet. Online payment specifically is blocked on a real
+  payment gateway integration this environment has no credentials for
+  (the same category of gap as Email/SMS notification channels above);
+  prepayment requests would need their own authorization/validation
+  design, not assumed to be "the same as staff recording a payment,
+  just self-serve."
 
 ## 8. REST API
 
@@ -437,3 +440,15 @@ detail pages that login actually leads to (`routes/portal.php`, prefixed
   point it at the portal's `portal.password.reset` instead.
   `CustomerAccount::sendPasswordResetNotification()` overrides which
   notification gets sent.
+- **A customer can also upload their own KYC documents**
+  (`/portal/documents`), reusing the same `UploadDocumentAction` and
+  private-disk storage staff uploads already use (CLAUDE.md #36) - not a
+  parallel implementation. `uploaded_by_user_id` is left `null`, since
+  there's no staff `User` in this flow at all. Authorization is the same
+  ownership-only model as loans: `PortalStoreDocumentRequest` doesn't
+  reuse the staff `StoreDocumentRequest`, because that one's
+  `authorize()` resolves `DocumentPolicy::create(User $user)` and would
+  `TypeError` against a `CustomerAccount`, which isn't an
+  `App\Models\User`. Customers can view/download their own documents but
+  not delete them - deleting evidence they've submitted is a compliance
+  concern staff-only `document.delete` already exists to gate.

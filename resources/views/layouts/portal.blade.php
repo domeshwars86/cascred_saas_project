@@ -27,6 +27,9 @@
 
                 @auth('customer')
                     <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('portal.documents.index') }}">{{ __('My Documents') }}</a>
+                        </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="portalUserMenu" role="button"
                                data-bs-toggle="dropdown" aria-expanded="false">

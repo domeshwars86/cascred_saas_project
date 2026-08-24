@@ -2,6 +2,7 @@
 
 use App\Domains\Customer\Http\Controllers\Portal\PortalAuthenticatedSessionController;
 use App\Domains\Customer\Http\Controllers\Portal\PortalDashboardController;
+use App\Domains\Customer\Http\Controllers\Portal\PortalDocumentController;
 use App\Domains\Customer\Http\Controllers\Portal\PortalNewPasswordController;
 use App\Domains\Customer\Http\Controllers\Portal\PortalPasswordResetLinkController;
 use Illuminate\Support\Facades\Route;
@@ -36,5 +37,9 @@ Route::prefix('portal')->name('portal.')->group(function () {
 
         Route::get('/dashboard', [PortalDashboardController::class, 'index'])->name('dashboard');
         Route::get('/loans/{loan}', [PortalDashboardController::class, 'show'])->name('loans.show');
+
+        Route::get('/documents', [PortalDocumentController::class, 'index'])->name('documents.index');
+        Route::post('/documents', [PortalDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{document}/download', [PortalDocumentController::class, 'download'])->name('documents.download');
     });
 });
