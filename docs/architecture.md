@@ -268,11 +268,12 @@ Named explicitly so they read as scoped-out, not forgotten:
   (§8) cover CLAUDE.md #37's own three example resources; anything
   beyond those (Branches, Employees, Reports, ...) follows the same
   pattern when there's a real need.
-- **The customer-facing half of the portal** (§9) — staff can grant a
-  borrower login access, but there's no login page, dashboard, or any
-  view yet for what a customer actually sees once they have an account.
-  `CustomerAccount`/the `customer` guard/the provisioning flow are the
-  foundation that work builds on next.
+- **Loan actions beyond viewing, on the portal side** — a customer can
+  see their own loan/EMI schedule/payment history (§9) but can't take
+  any action there yet (no online payment, no document upload, no
+  prepayment request). Read-only was the deliberate first scope; those
+  would each need their own authorization/validation design, not
+  assumed to be "the same as staff's version, just self-serve."
 
 ## 8. REST API
 
@@ -351,14 +352,14 @@ Named explicitly so they read as scoped-out, not forgotten:
   (and separately, to nothing at all) in every case, verified to fail
   against the old implementation before being kept.
 
-## 9. Customer Portal (staff-provisioning half only)
+## 9. Customer Portal
 
 The web/API surfaces documented above (Domain Map, §8) are all *staff*-
-facing - Admin, Branch Manager, Employee. `Customer` itself has never
-been a login-able identity. This section covers the first half of
-changing that: staff granting a borrower their own login. The portal
-itself (login page, a customer viewing their own loan/EMI schedule/
-payment history) is a deliberate follow-up, not built yet - see §7.
+facing - Admin, Branch Manager, Employee. `Customer` itself was never a
+login-able identity until this. Two halves, both built: staff granting a
+borrower their own login, and the borrower-facing login/dashboard/loan
+detail pages that login actually leads to (`routes/portal.php`, prefixed
+`/portal`).
 
 - **A fully separate identity, not a column on `Customer`.**
   `CustomerAccount` (email/password/email_verified_at) is linked 1:1 to
@@ -398,3 +399,41 @@ payment history) is a deliberate follow-up, not built yet - see §7.
   upload/view/delete three ways instead of one. Admin and Branch
   Manager both have it (mirroring their existing customer.create/
   update access), not Employee-level roles without it.
+- **Authorization on the customer-facing side is ownership only, never
+  RBAC.** A `CustomerAccount` has no roles or permissions - `company_id`
+  scoping (via `EnsurePortalCompanyContext`, the `customer` guard's
+  equivalent of `EnsureCompanyContext`) keeps a customer within their own
+  company, but that alone isn't enough, since two customers can share a
+  company: `PortalDashboardController::show()` explicitly checks
+  `$loan->customer_id` against the authenticated account's own
+  `customer_id`, the same way a foreign company's data 404s for staff. A
+  loan belonging to a different customer in the *same* company 404s too.
+- **Two Laravel framework defaults had to be overridden to keep the two
+  guards from bleeding into each other**, both found by actually running
+  the flow rather than assumed to work:
+  - `ApplicationBuilder::withMiddleware()` always calls
+    `->redirectGuestsTo(route('login'))` itself, for *every* `auth` guard
+    check regardless of which guard parameter is used - `auth:customer`
+    included. Left alone, an unauthenticated portal request would bounce
+    to the staff login page. Overridden in `bootstrap/app.php` to branch
+    on the request path instead (`/portal/*` → `portal.login`), since the
+    callback only receives the request, not which guard failed.
+  - Laravel's built-in `guest` middleware (`RedirectIfAuthenticated`)
+    always redirects an already-authenticated user to `route('dashboard')`
+    - the staff dashboard - regardless of guard. An already-logged-in
+    customer visiting `/portal/login` would land on a staff page they
+    can't access at all. `portal.guest`
+    (`RedirectIfPortalAuthenticated`) replaces it for portal routes,
+    redirecting to `portal.dashboard` instead.
+- **`<x-portal-layout>` resolves to `App\View\Components\PortalLayout`**,
+  not a bare `resources/views/components/portal-layout.blade.php` file -
+  the same convention `AppLayout`/`GuestLayout` already use
+  (`app/View/Components/`), which is easy to miss since neither of those
+  two has an equivalent file in `resources/views/components/` either.
+- **The customer-facing password-reset notification is its own class**
+  (`CustomerAccountResetPassword`), not Laravel's default
+  `Illuminate\Auth\Notifications\ResetPassword` - the default always
+  links to `route('password.reset')`, the staff route, with no way to
+  point it at the portal's `portal.password.reset` instead.
+  `CustomerAccount::sendPasswordResetNotification()` overrides which
+  notification gets sent.

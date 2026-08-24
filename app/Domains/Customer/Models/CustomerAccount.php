@@ -3,6 +3,7 @@
 namespace App\Domains\Customer\Models;
 
 use App\Domains\Company\Models\Company;
+use App\Domains\Customer\Notifications\CustomerAccountResetPassword;
 use Database\Factories\CustomerAccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -66,5 +67,15 @@ class CustomerAccount extends Authenticatable
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * Overrides the default Illuminate\Auth\Notifications\ResetPassword,
+     * which always links to route('password.reset', ...) - the staff
+     * route. See CustomerAccountResetPassword's docblock.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new CustomerAccountResetPassword($token));
     }
 }

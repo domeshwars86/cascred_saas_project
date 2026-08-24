@@ -7,10 +7,10 @@ use App\Domains\Company\Actions\SeedDefaultRolesForCompanyAction;
 use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\Customer\Models\CustomerAccount;
+use App\Domains\Customer\Notifications\CustomerAccountResetPassword;
 use App\Domains\Shared\Services\CurrentCompany;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -75,7 +75,7 @@ class CustomerPortalAccessTest extends TestCase
         ]);
 
         $account = CustomerAccount::where('customer_id', $customer->id)->first();
-        Notification::assertSentTo($account, ResetPassword::class);
+        Notification::assertSentTo($account, CustomerAccountResetPassword::class);
     }
 
     public function test_a_user_without_permission_cannot_enable_portal_access(): void
