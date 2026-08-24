@@ -10,6 +10,7 @@ use App\Domains\Loan\Exceptions\LoanAlreadyRejectedException;
 use App\Domains\Loan\Models\Loan;
 use App\Enums\LoanStatus;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 
 class ApproveLoanAction
 {
@@ -30,6 +31,12 @@ class ApproveLoanAction
         ]);
 
         event(new LoanApproved($loan));
+
+        Log::channel('loan')->info('Loan approved', [
+            'loan_id' => $loan->id,
+            'loan_number' => $loan->loan_number,
+            'approved_by_user_id' => $approvedBy->id,
+        ]);
 
         return $loan;
     }

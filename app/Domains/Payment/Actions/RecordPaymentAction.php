@@ -14,6 +14,7 @@ use App\Enums\TransactionType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Applies a payment to a Loan's outstanding EMI installments, in the
@@ -58,6 +59,12 @@ class RecordPaymentAction
                 ->first();
 
             if ($existing) {
+                Log::channel('payment')->info('Payment idempotency key replayed - returning existing payment', [
+                    'payment_id' => $existing->id,
+                    'loan_id' => $loan->id,
+                    'idempotency_key' => $idempotencyKey,
+                ]);
+
                 return $existing;
             }
         }
@@ -187,6 +194,14 @@ class RecordPaymentAction
         // admins about a payment that then rolled back would be a real
         // bug, not just an ordering nicety.
         event(new PaymentReceived($payment));
+
+        Log::channel('payment')->info('Payment recorded', [
+            'payment_id' => $payment->id,
+            'loan_id' => $loan->id,
+            'amount' => (string) $payment->amount,
+            'method' => $method->value,
+            'recorded_by_user_id' => $recordedBy?->id,
+        ]);
 
         return $payment;
     }

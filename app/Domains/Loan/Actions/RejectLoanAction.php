@@ -9,6 +9,7 @@ use App\Domains\Loan\Exceptions\LoanAlreadyDisbursedException;
 use App\Domains\Loan\Exceptions\LoanAlreadyRejectedException;
 use App\Domains\Loan\Models\Loan;
 use App\Enums\LoanStatus;
+use Illuminate\Support\Facades\Log;
 
 class RejectLoanAction
 {
@@ -25,6 +26,11 @@ class RejectLoanAction
         $loan->update(['status' => LoanStatus::Rejected]);
 
         event(new LoanRejected($loan));
+
+        Log::channel('loan')->info('Loan rejected', [
+            'loan_id' => $loan->id,
+            'loan_number' => $loan->loan_number,
+        ]);
 
         return $loan;
     }

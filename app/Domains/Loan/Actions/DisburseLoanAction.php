@@ -14,6 +14,7 @@ use App\Enums\TransactionType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Per CLAUDE.md #20's example "Loan Disbursement" transaction sequence:
@@ -64,6 +65,13 @@ class DisburseLoanAction
         // rolled back (if a later step in the closure had failed) would
         // be a real bug, not just an ordering nicety.
         event(new LoanDisbursed($loan));
+
+        Log::channel('loan')->info('Loan disbursed', [
+            'loan_id' => $loan->id,
+            'loan_number' => $loan->loan_number,
+            'principal_amount' => (string) $loan->principal_amount,
+            'disbursed_by_user_id' => $disbursedBy?->id,
+        ]);
 
         return $loan;
     }
