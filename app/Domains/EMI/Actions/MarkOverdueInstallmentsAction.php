@@ -2,6 +2,7 @@
 
 namespace App\Domains\EMI\Actions;
 
+use App\Domains\EMI\Events\EMIOverdue;
 use App\Domains\EMI\Models\EmiInstallment;
 use App\Domains\Settings\Models\CompanySetting;
 use App\Enums\InstallmentStatus;
@@ -25,6 +26,11 @@ use Illuminate\Support\Carbon;
  * emi_installments table regardless of which company owns each row -
  * withoutCompanyScope() is used explicitly for that, the same documented
  * escape hatch BelongsToCompany itself provides.
+ *
+ * Dispatches EMIOverdue once per installment that transitions into
+ * Overdue status on a given run, notifying the company's admins
+ * (App\Domains\EMI\Listeners\NotifyAdminsOfInstallmentOverdue) - the
+ * last of CLAUDE.md #31's named example events that was still missing.
  */
 class MarkOverdueInstallmentsAction
 {
@@ -38,7 +44,13 @@ class MarkOverdueInstallmentsAction
         $penaltyRateByCompany = CompanySetting::withoutCompanyScope()
             ->pluck('penalty_rate_percentage', 'company_id');
 
+        // Eager-loaded so the EMIOverdue listener (dispatched per row
+        // below) doesn't N+1 the loan_number it needs for the
+        // notification message - this runs as a batch job, but there's
+        // no reason to accept avoidable per-row queries just because it's
+        // not a hot request path.
         $installments = EmiInstallment::withoutCompanyScope()
+            ->with('loan')
             ->whereIn('status', [InstallmentStatus::Pending, InstallmentStatus::PartiallyPaid])
             ->get();
 
@@ -70,6 +82,8 @@ class MarkOverdueInstallmentsAction
 
             $installment->save();
             $markedCount++;
+
+            event(new EMIOverdue($installment));
         }
 
         return $markedCount;

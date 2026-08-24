@@ -179,15 +179,16 @@ which leaks less than a 403 would.
 | **Notification** | `NotificationController` — the inbox UI (navbar bell + `/notifications`) | Ownership always checked through `$request->user()->notifications()`, never a bare id lookup on Laravel's built-in `DatabaseNotification` model — the same IDOR-prevention shape `BelongsToCompany` gives company-scoped models, applied to a per-user resource instead |
 | **Shared** | `CurrentCompany`, `BelongsToCompany`, `CompanyScope`, `EnsureCompanyContext` | The tenant-isolation mechanism itself (§2) |
 
-Loan approval/rejection/disbursement and payment receipt drive the actual
-notifications (database channel only,
-`App\Domains\{Loan,Payment}\Notifications`) — owned by the domain whose
-event triggers each one, not a single top-level domain folder. EMI
-overdue detection (`MarkOverdueInstallmentsAction`) does **not** dispatch
-one yet — it only updates `EmiInstallment.status`/`penalty_amount`; a
-"your loan is overdue" notification is a reasonable future addition, not
-built speculatively here. The **Notification** domain above is only the
-shared inbox that surfaces whatever any domain has sent.
+Loan approval/rejection/disbursement, payment receipt, and EMI overdue
+detection all drive the actual notifications (database channel only,
+`App\Domains\{Loan,Payment,EMI}\Notifications`) — owned by the domain
+whose event triggers each one, not a single top-level domain folder.
+`MarkOverdueInstallmentsAction` dispatches `EMIOverdue` once per
+installment that newly transitions into `Overdue` status on a given run
+(not re-fired for one that was already `Overdue` and stays that way) -
+the last of CLAUDE.md #31's named example events that was still missing.
+The **Notification** domain above is only the shared inbox that
+surfaces whatever any domain has sent.
 
 ## 5. Security-Sensitive Design Decisions Worth Knowing About
 

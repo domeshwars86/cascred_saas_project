@@ -6,6 +6,9 @@ use App\Domains\Branch\Models\Branch;
 use App\Domains\Company\Actions\SeedDefaultRolesForCompanyAction;
 use App\Domains\Company\Models\Company;
 use App\Domains\Customer\Models\Customer;
+use App\Domains\EMI\Actions\MarkOverdueInstallmentsAction;
+use App\Domains\EMI\Models\EmiInstallment;
+use App\Domains\EMI\Notifications\EmiInstallmentOverdueNotification;
 use App\Domains\Loan\Actions\DisburseLoanAction;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Loan\Notifications\LoanApprovedNotification;
@@ -13,12 +16,14 @@ use App\Domains\Loan\Notifications\LoanDisbursedNotification;
 use App\Domains\Loan\Notifications\LoanRejectedNotification;
 use App\Domains\Payment\Notifications\PaymentReceivedNotification;
 use App\Domains\Shared\Services\CurrentCompany;
+use App\Enums\InstallmentStatus;
 use App\Enums\LoanStatus;
 use App\Enums\Permission;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -175,5 +180,73 @@ class NotificationTest extends TestCase
             'notifiable_id' => $admin->id,
             'type' => LoanApprovedNotification::class,
         ]);
+    }
+
+    private function installment(Company $company, string $dueDate, array $overrides = []): EmiInstallment
+    {
+        app(CurrentCompany::class)->set($company);
+
+        return EmiInstallment::factory()->for($company)->create(array_merge([
+            'due_date' => $dueDate,
+            'emi_amount' => '1000.00',
+            'principal_component' => '900.00',
+            'interest_component' => '100.00',
+            'status' => InstallmentStatus::Pending,
+        ], $overrides));
+    }
+
+    public function test_an_installment_going_overdue_notifies_company_admins(): void
+    {
+        Notification::fake();
+
+        $company = Company::factory()->create();
+        $admin = $this->adminInCompany($company);
+        $installment = $this->installment($company, Carbon::today()->subDays(10)->toDateString());
+
+        app(MarkOverdueInstallmentsAction::class)->handle();
+
+        Notification::assertSentTo($admin, EmiInstallmentOverdueNotification::class, function ($notification) use ($installment) {
+            return $notification->installment->is($installment);
+        });
+    }
+
+    public function test_an_installment_that_is_not_yet_overdue_does_not_notify_anyone(): void
+    {
+        Notification::fake();
+
+        $company = Company::factory()->create();
+        $this->adminInCompany($company);
+        $this->installment($company, Carbon::today()->addMonth()->toDateString());
+
+        app(MarkOverdueInstallmentsAction::class)->handle();
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_running_the_overdue_sweep_twice_does_not_notify_twice(): void
+    {
+        Notification::fake();
+
+        $company = Company::factory()->create();
+        $admin = $this->adminInCompany($company);
+        $this->installment($company, Carbon::today()->subDays(10)->toDateString());
+
+        app(MarkOverdueInstallmentsAction::class)->handle();
+        app(MarkOverdueInstallmentsAction::class)->handle();
+
+        Notification::assertSentToTimes($admin, EmiInstallmentOverdueNotification::class, 1);
+    }
+
+    public function test_marking_installments_overdue_still_succeeds_when_the_company_has_no_admin_role_yet(): void
+    {
+        // Same reasoning as the loan-approval equivalent above - a
+        // notification-layer problem must never be able to break the
+        // core sweep/penalty logic.
+        $company = Company::factory()->create();
+        $this->installment($company, Carbon::today()->subDays(10)->toDateString());
+
+        $markedCount = app(MarkOverdueInstallmentsAction::class)->handle();
+
+        $this->assertSame(1, $markedCount);
     }
 }
