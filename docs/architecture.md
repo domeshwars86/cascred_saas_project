@@ -217,19 +217,30 @@ context:
   disk** even after a "delete" — mirrors `DeleteCustomerAction`'s
   reasoning: reversible, and financial/compliance records may need the
   underlying file restorable even after a UI "delete."
-- **Structured logging (CLAUDE.md #34): `security`, `payment`, and
-  `loan` channels are wired up; `api` isn't yet.** Every login attempt
-  (staff and portal, success/failure/rate-limit lockout) logs to
-  `security` — **email and IP only, never the password**
-  (`config/logging.php`). `RecordPaymentAction` logs to `payment`
-  (including the idempotency-replay path, distinctly from a genuinely
-  new payment); `Approve`/`Reject`/`DisburseLoanAction` log to `loan`.
-  Scoped incrementally rather than wiring every existing Action to its
-  channel in one large, low-signal diff (CLAUDE.md #7) — `security` was
-  scoped first for its clear immediate value, `payment`/`loan` followed
-  as the natural next increment of the exact same pattern. `audit` is
-  deliberately not a channel at all — see that config comment for why a
-  text-log duplicate of the existing `App\Domains\Audit\Models\AuditLog`
+- **Structured logging (CLAUDE.md #34): all four named channels are now
+  wired up.** Every login attempt (staff and portal, success/failure/
+  rate-limit lockout) logs to `security` — **email and IP only, never
+  the password** (`config/logging.php`). `RecordPaymentAction` logs to
+  `payment` (including the idempotency-replay path, distinctly from a
+  genuinely new payment); `Approve`/`Reject`/`DisburseLoanAction` log to
+  `loan`. `api` is the one logged from a middleware
+  (`LogApiRequests`, appended to the whole `api` group in
+  `bootstrap/app.php`) rather than per-controller-action, and
+  specifically from that middleware's `terminate()` hook, not the end of
+  `handle()` - a request that throws (a 401 from `auth:sanctum`, a 429
+  from `throttle:api`, a 422 from a FormRequest) never returns a
+  Response back through `handle()`'s `$next($request)` at all, so a
+  status logged there would silently miss every failed request.
+  `terminate()` runs after Laravel's exception handling has already
+  produced the real final Response, catching all of them. This was a
+  genuine bug in the first version, caught by a test that failed against
+  it before being fixed, not assumed correct. Scoped incrementally
+  rather than wiring every existing Action to its channel in one large,
+  low-signal diff (CLAUDE.md #7) — `security` first for its clear
+  immediate value, `payment`/`loan` and finally `api` following as the
+  same pattern applied one increment at a time. `audit` is deliberately
+  not a channel at all — see that config comment for why a text-log
+  duplicate of the existing `App\Domains\Audit\Models\AuditLog`
   database trail would be redundant, not a real gap.
 
 ## 6. Testing Strategy
@@ -292,15 +303,6 @@ Named explicitly so they read as scoped-out, not forgotten:
   prepayment requests would need their own authorization/validation
   design, not assumed to be "the same as staff recording a payment,
   just self-serve."
-- **The `api` log channel** — defined in `config/logging.php`, matching
-  CLAUDE.md #34's named list, but nothing writes to it yet.
-  `security`/`payment`/`loan` are all wired up (authentication events;
-  `RecordPaymentAction`, including the idempotency-replay path;
-  `Approve`/`Reject`/`DisburseLoanAction`). `api` would mean logging at
-  the routes/api.php layer specifically - a different shape of change
-  (middleware-level, not per-Action) from the other three, deliberately
-  left for its own step rather than bolted on here.
-
 ## 8. REST API
 
 `routes/api.php`, versioned under `/api/v1`, per CLAUDE.md #37-38.

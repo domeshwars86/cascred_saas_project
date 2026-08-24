@@ -3,6 +3,7 @@
 use App\Domains\Customer\Http\Middleware\EnsurePortalCompanyContext;
 use App\Domains\Customer\Http\Middleware\RedirectIfPortalAuthenticated;
 use App\Domains\Shared\Http\Middleware\EnsureCompanyContext;
+use App\Domains\Shared\Http\Middleware\LogApiRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -58,6 +59,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // 60 requests/minute per authenticated user (or IP, if
         // unauthenticated) is Laravel's built-in default for this limiter.
         $middleware->throttleApi();
+
+        // Completes CLAUDE.md #34's log channels (security/payment/loan
+        // were wired up per-Action; this one's a middleware instead - see
+        // LogApiRequests' docblock for why). Appended to the whole 'api'
+        // middleware group, not added per-route in routes/api.php, so
+        // every current and future API route is covered automatically
+        // rather than something each new route has to remember to add.
+        $middleware->api(append: [LogApiRequests::class]);
 
         // Without this, EnsureCompanyContext runs AFTER SubstituteBindings
         // (which resolves {loan} etc. route parameters into models) since
