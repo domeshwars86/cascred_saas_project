@@ -217,6 +217,20 @@ context:
   disk** even after a "delete" — mirrors `DeleteCustomerAction`'s
   reasoning: reversible, and financial/compliance records may need the
   underlying file restorable even after a UI "delete."
+- **Structured logging (CLAUDE.md #34) has a `security` channel, wired
+  up for authentication only so far** — every login attempt (staff and
+  portal, success and failure and rate-limit lockout) logs to
+  `storage/logs/security-*.log`, 90-day retention, **email and IP only,
+  never the password** (`config/logging.php`). `payment`/`loan`/`api`
+  channels are defined too but not yet written to by anything — CLAUDE.md
+  #34 names all four, but wiring every existing Action to log to its
+  channel in one pass would be a large, low-signal diff (CLAUDE.md #7);
+  `security` was scoped first as the one with the clearest, most
+  immediate value (auth is the textbook first thing worth observing).
+  `audit` is deliberately not a channel at all — see that config
+  comment for why a text-log duplicate of the existing
+  `App\Domains\Audit\Models\AuditLog` database trail would be redundant,
+  not a real gap.
 
 ## 6. Testing Strategy
 
@@ -278,6 +292,12 @@ Named explicitly so they read as scoped-out, not forgotten:
   prepayment requests would need their own authorization/validation
   design, not assumed to be "the same as staff recording a payment,
   just self-serve."
+- **`payment`/`loan`/`api` log channels** (§5) — defined in
+  `config/logging.php`, matching CLAUDE.md #34's named list, but nothing
+  writes to them yet. Only `security` is wired up so far (authentication
+  events); wiring the others into the relevant Actions/controllers is a
+  natural next increment, deliberately not done in one large sweep
+  across many existing files at once.
 
 ## 8. REST API
 

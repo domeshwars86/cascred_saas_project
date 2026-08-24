@@ -5,6 +5,7 @@ namespace App\Domains\Customer\Http\Requests\Portal;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,12 +48,22 @@ class PortalLoginRequest extends FormRequest
         if (! Auth::guard('customer')->attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            Log::channel('security')->warning('Portal login failed', [
+                'email' => $this->string('email')->value(),
+                'ip' => $this->ip(),
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        Log::channel('security')->info('Portal login succeeded', [
+            'email' => $this->string('email')->value(),
+            'ip' => $this->ip(),
+        ]);
     }
 
     /**
@@ -67,6 +78,11 @@ class PortalLoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+
+        Log::channel('security')->warning('Portal login rate limited', [
+            'email' => $this->string('email')->value(),
+            'ip' => $this->ip(),
+        ]);
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
