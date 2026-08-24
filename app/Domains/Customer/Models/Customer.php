@@ -86,4 +86,15 @@ class Customer extends Model
     {
         return $this->hasMany(Document::class);
     }
+
+    /**
+     * Null until staff explicitly grants portal access
+     * (EnableCustomerPortalAccessAction) - not every Customer has one.
+     *
+     * @return HasOne<CustomerAccount, $this>
+     */
+    public function portalAccount(): HasOne
+    {
+        return $this->hasOne(CustomerAccount::class);
+    }
 }

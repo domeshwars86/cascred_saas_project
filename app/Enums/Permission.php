@@ -23,6 +23,11 @@ enum Permission: string
     case CustomerCreate = 'customer.create';
     case CustomerUpdate = 'customer.update';
     case CustomerDelete = 'customer.delete';
+    // Granting a borrower login capability is a more consequential action
+    // than editing their name/phone - kept as its own permission rather
+    // than folded into customer.update, the same reasoning document.*'s
+    // upload/view/delete are split three ways instead of one.
+    case CustomerPortalManage = 'customer.portal.manage';
 
     case LoanCreate = 'loan.create';
     case LoanApprove = 'loan.approve';

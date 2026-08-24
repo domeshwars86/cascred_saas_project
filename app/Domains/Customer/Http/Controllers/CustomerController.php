@@ -53,7 +53,7 @@ class CustomerController extends Controller
         $this->authorize('update', $customer);
 
         return view('customers.edit', [
-            'customer' => $customer,
+            'customer' => $customer->load('portalAccount'),
             'branches' => Branch::where('company_id', $customer->company_id)->orderBy('name')->get(),
         ]);
     }

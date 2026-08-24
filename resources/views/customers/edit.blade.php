@@ -10,6 +10,10 @@
         </div>
     </x-slot>
 
+    @if (session('status'))
+        <div class="alert alert-success py-2 small">{{ session('status') }}</div>
+    @endif
+
     <div class="card">
         <div class="card-body">
             <form method="POST" action="{{ route('customers.update', $customer) }}">
@@ -63,4 +67,35 @@
             </form>
         </div>
     </div>
+
+    @can('customer.portal.manage')
+        <div class="card mt-3">
+            <div class="card-header bg-white">{{ __('Portal Access') }}</div>
+            <div class="card-body">
+                @if ($customer->portalAccount)
+                    <p class="mb-0">
+                        {{ __('Portal access is enabled for :email.', ['email' => $customer->portalAccount->email]) }}
+                        @if (! $customer->portalAccount->email_verified_at)
+                            <span class="badge text-bg-secondary">{{ __('Password not set yet') }}</span>
+                        @endif
+                    </p>
+                @else
+                    <p class="text-muted small">
+                        {{ __('This customer cannot currently log in to view their own loan. Enable portal access to send them a password setup link.') }}
+                    </p>
+                    <form method="POST" action="{{ route('customers.portal-access.store', $customer) }}" class="row g-2 align-items-end">
+                        @csrf
+                        <div class="col-md-6">
+                            <x-input-label for="email" :value="__('Email')" />
+                            <x-text-input id="email" name="email" type="email" :value="old('email')" required />
+                            <x-input-error :messages="$errors->get('email')" />
+                        </div>
+                        <div class="col-md-6">
+                            <x-primary-button>{{ __('Enable Portal Access') }}</x-primary-button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+        </div>
+    @endcan
 </x-app-layout>

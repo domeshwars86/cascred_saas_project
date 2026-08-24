@@ -167,7 +167,7 @@ which leaks less than a 403 would.
 |---|---|---|
 | **Company** | Company, Branch, Tenant, `SeedDefaultRolesForCompanyAction` | Root of tenant isolation (§2) |
 | **Employee** | Employee (User + Branch link) | `branch_id` nullable — HQ staff |
-| **Customer** | Customer | `branch_id` required — always onboarded locally |
+| **Customer** | Customer, CustomerAccount | `branch_id` required — always onboarded locally. CustomerAccount (§9) is a fully separate login identity, staff-provisioned only |
 | **KYC** | KycDetail (PAN/Aadhaar numbers) | `encrypted` cast + `#[Hidden]` — never appears in `toArray()`/`toJson()`, masked display methods for UI/logs (CLAUDE.md #36) |
 | **Document** | Document (uploaded KYC files) | Private disk (`storage/app/private`, never `public/`), server-generated UUID filenames, downloads only via an authorizing controller action — never a raw path/URL |
 | **Loan / EMI / Payment / Transaction** | Loan lifecycle, EMI schedule, payment allocation, append-only ledger | See `docs/domains/loan-emi-calculation.md` for the full financial design |
@@ -268,6 +268,11 @@ Named explicitly so they read as scoped-out, not forgotten:
   (§8) cover CLAUDE.md #37's own three example resources; anything
   beyond those (Branches, Employees, Reports, ...) follows the same
   pattern when there's a real need.
+- **The customer-facing half of the portal** (§9) — staff can grant a
+  borrower login access, but there's no login page, dashboard, or any
+  view yet for what a customer actually sees once they have an account.
+  `CustomerAccount`/the `customer` guard/the provisioning flow are the
+  foundation that work builds on next.
 
 ## 8. REST API
 
@@ -345,3 +350,51 @@ Named explicitly so they read as scoped-out, not forgotten:
   which deliberately sets the ambient team id to a *different* company
   (and separately, to nothing at all) in every case, verified to fail
   against the old implementation before being kept.
+
+## 9. Customer Portal (staff-provisioning half only)
+
+The web/API surfaces documented above (Domain Map, §8) are all *staff*-
+facing - Admin, Branch Manager, Employee. `Customer` itself has never
+been a login-able identity. This section covers the first half of
+changing that: staff granting a borrower their own login. The portal
+itself (login page, a customer viewing their own loan/EMI schedule/
+payment history) is a deliberate follow-up, not built yet - see §7.
+
+- **A fully separate identity, not a column on `Customer`.**
+  `CustomerAccount` (email/password/email_verified_at) is linked 1:1 to
+  `Customer` via `customer_id`, the same split this codebase already
+  uses for staff: `User` holds login credentials, `Employee` holds
+  staff business data. `Customer` stays exactly as minimal as its own
+  docblock describes - a borrower can go months without ever being
+  given portal access, and most of a `Customer` record's fields
+  (KYC status, branch attribution) have nothing to do with whether they
+  can log in.
+- **A second, independent auth guard** (`customer`, `config/auth.php`),
+  with its own Eloquent provider (`customer_accounts`) and its own
+  password-reset broker and token table
+  (`customer_account_password_reset_tokens`, not the staff
+  `password_reset_tokens` - see that migration's docblock for why
+  sharing one email-keyed table between two unrelated broker/model
+  pairs would risk an ambiguous reset). A customer session and a staff
+  session are never the same authentication context.
+- **`CustomerAccount` deliberately does NOT use `BelongsToCompany`** -
+  the same exemption `App\Models\User` itself has (see that trait's
+  docblock): the `customer` guard will look this model up by id on
+  every authenticated portal request with no `CurrentCompany` ever set
+  for that guard, and `BelongsToCompany`'s fail-closed `CompanyScope`
+  would make every customer's own session return zero rows and break
+  login entirely. `company_id` is still stored (denormalized from
+  `customer_id`) so staff-side code can scope lookups explicitly with a
+  plain `where(...)`, never via a trait.
+- **Staff-provisioned only, never self-registration.** A random visitor
+  must never be able to claim "I am borrower #452" by signing up.
+  `EnableCustomerPortalAccessAction` mirrors `CreateEmployeeAction`'s
+  exact shape: a random password nobody (not even the provisioning
+  staff member) knows, then an immediate password-reset link so the
+  customer sets their own on first login.
+- **`customer.portal.manage` is its own permission**, not folded into
+  `customer.update` - granting a login credential is more consequential
+  than editing a name/phone, the same reasoning `document.*` splits
+  upload/view/delete three ways instead of one. Admin and Branch
+  Manager both have it (mirroring their existing customer.create/
+  update access), not Employee-level roles without it.

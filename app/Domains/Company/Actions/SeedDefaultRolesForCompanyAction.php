@@ -38,6 +38,7 @@ class SeedDefaultRolesForCompanyAction
         $branchManager->syncPermissions([
             PermissionEnum::CustomerCreate->value,
             PermissionEnum::CustomerUpdate->value,
+            PermissionEnum::CustomerPortalManage->value,
             PermissionEnum::LoanApprove->value,
             PermissionEnum::LoanReject->value,
             PermissionEnum::LoanDisburse->value,
