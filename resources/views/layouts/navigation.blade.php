@@ -1,7 +1,7 @@
-<nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom">
+<nav class="navbar navbar-expand-sm navbar-dark">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard') }}">
-            <x-application-logo style="width: 2rem; height: 2rem;" class="text-dark me-2" />
+            <x-application-logo style="width: 2rem; height: 2rem;" class="text-primary me-2" />
             {{ config('app.name', 'CasCred') }}
         </a>
 
@@ -14,40 +14,40 @@
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
+                        <i class="bi bi-speedometer2 me-1"></i> {{ __('Dashboard') }}
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
                     <x-nav-link :href="route('loans.index')" :active="request()->routeIs('loans.*')">
-                        {{ __('Loans') }}
+                        <i class="bi bi-cash-coin me-1"></i> {{ __('Loans') }}
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
                     <x-nav-link :href="route('branches.index')" :active="request()->routeIs('branches.*')">
-                        {{ __('Branches') }}
+                        <i class="bi bi-diagram-3 me-1"></i> {{ __('Branches') }}
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
                     <x-nav-link :href="route('employees.index')" :active="request()->routeIs('employees.*')">
-                        {{ __('Employees') }}
+                        <i class="bi bi-person-badge me-1"></i> {{ __('Employees') }}
                     </x-nav-link>
                 </li>
                 <li class="nav-item">
                     <x-nav-link :href="route('customers.index')" :active="request()->routeIs('customers.*')">
-                        {{ __('Customers') }}
+                        <i class="bi bi-people me-1"></i> {{ __('Customers') }}
                     </x-nav-link>
                 </li>
                 @can('report.view')
                     <li class="nav-item">
                         <x-nav-link :href="route('reports.loans')" :active="request()->routeIs('reports.*')">
-                            {{ __('Reports') }}
+                            <i class="bi bi-bar-chart-line me-1"></i> {{ __('Reports') }}
                         </x-nav-link>
                     </li>
                 @endcan
                 @can('settings.update')
                     <li class="nav-item">
                         <x-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">
-                            {{ __('Settings') }}
+                            <i class="bi bi-gear me-1"></i> {{ __('Settings') }}
                         </x-nav-link>
                     </li>
                 @endcan
@@ -58,6 +58,7 @@
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle position-relative" href="#" id="notificationsMenu" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-bell"></i>
                         {{ __('Notifications') }}
                         @if ($unreadNotifications->isNotEmpty())
                             <span class="badge rounded-pill text-bg-danger">{{ $unreadNotifications->count() }}</span>
@@ -79,19 +80,27 @@
                     </ul>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="userMenu" role="button"
+                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userMenu" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="rounded-circle bg-primary d-inline-flex align-items-center justify-content-center me-2"
+                              style="width: 1.75rem; height: 1.75rem; font-size: 0.75rem; font-weight: 700;">
+                            {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                        </span>
                         {{ Auth::user()->name }}
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
                         <li>
-                            <a class="dropdown-item" href="{{ route('profile.edit') }}">{{ __('Profile') }}</a>
+                            <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                                <i class="bi bi-person-circle me-2"></i>{{ __('Profile') }}
+                            </a>
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="dropdown-item">{{ __('Log Out') }}</button>
+                                <button type="submit" class="dropdown-item">
+                                    <i class="bi bi-box-arrow-right me-2"></i>{{ __('Log Out') }}
+                                </button>
                             </form>
                         </li>
                     </ul>

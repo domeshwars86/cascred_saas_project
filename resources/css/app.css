@@ -1,5 +1,193 @@
 @import 'bootstrap/dist/css/bootstrap.min.css';
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/*
+ * CasCred admin panel theme - a dark, "fintech SaaS" look layered on
+ * top of Bootstrap 5.3's built-in dark color mode (data-bs-theme="dark"
+ * on <html>, set in layouts/app.blade.php - the authenticated staff
+ * shell every admin page renders through). Bootstrap's own dark-mode
+ * CSS variables already handle most component theming correctly (cards,
+ * tables, forms, dropdowns) - this file layers a custom accent color,
+ * typography, and spacing/shadow polish on top, rather than reinventing
+ * component theming from scratch.
+ *
+ * Deliberately NOT applied to layouts/guest.blade.php or
+ * layouts/portal.blade.php - guest.blade.php is shared between the
+ * staff login/password pages AND the customer portal's own auth pages
+ * (both use <x-guest-layout>), so themeing it would leak the admin
+ * panel's dark look onto the portal too; portal.blade.php is the
+ * customer-facing shell itself, a different audience with its own,
+ * lighter look. This request was specifically about the staff admin
+ * panel (the dashboard/loans/customers/etc. screens reached after
+ * login), which is exactly what layouts/app.blade.php covers.
+ */
+
+:root {
+    --cc-accent: #6366f1;
+    --cc-accent-hover: #818cf8;
+    --cc-surface: #1e293b;
+    --cc-surface-raised: #263449;
+    --cc-border: #334155;
+    --cc-bg: #0f172a;
+}
 
 body {
-    background-color: #f8f9fa;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--cc-bg);
+}
+
+[data-bs-theme='dark'] {
+    --bs-primary: var(--cc-accent);
+    --bs-primary-rgb: 99, 102, 241;
+    --bs-link-color: var(--cc-accent-hover);
+    --bs-link-hover-color: var(--cc-accent);
+    --bs-body-bg: var(--cc-bg);
+    --bs-tertiary-bg: var(--cc-surface-raised);
+    --bs-border-color: var(--cc-border);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* Navbar */
+.navbar {
+    background-color: var(--cc-surface) !important;
+    border-bottom: 1px solid var(--cc-border) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.navbar-brand {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #f1f5f9 !important;
+}
+
+.navbar .nav-link {
+    color: #cbd5e1;
+    font-weight: 500;
+    border-radius: 0.5rem;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar .nav-link:hover {
+    color: #f1f5f9;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.navbar .nav-link.active {
+    color: #fff;
+    background-color: var(--cc-accent);
+}
+
+.navbar-nav .dropdown-menu {
+    background-color: var(--cc-surface-raised);
+    border-color: var(--cc-border);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+/* Cards */
+.card {
+    background-color: var(--cc-surface);
+    border: 1px solid var(--cc-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.card-header {
+    background-color: var(--cc-surface-raised) !important;
+    border-bottom: 1px solid var(--cc-border);
+    font-weight: 600;
+}
+
+/* Tables */
+.table {
+    --bs-table-bg: transparent;
+}
+
+.table-hover > tbody > tr:hover > * {
+    --bs-table-hover-bg: var(--cc-surface-raised);
+}
+
+/* Buttons */
+.btn {
+    border-radius: 0.5rem;
+    font-weight: 500;
+}
+
+.btn-dark {
+    background-color: var(--cc-accent);
+    border-color: var(--cc-accent);
+}
+
+.btn-dark:hover,
+.btn-dark:focus {
+    background-color: var(--cc-accent-hover);
+    border-color: var(--cc-accent-hover);
+}
+
+.btn-outline-secondary {
+    color: #cbd5e1;
+    border-color: var(--cc-border);
+}
+
+.btn-outline-secondary:hover {
+    background-color: var(--cc-surface-raised);
+    border-color: var(--cc-border);
+    color: #f1f5f9;
+}
+
+/* Dashboard stat cards */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--stat-accent, var(--cc-accent));
+}
+
+.stat-card .stat-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background: color-mix(in srgb, var(--stat-accent, var(--cc-accent)) 18%, transparent);
+    color: var(--stat-accent, var(--cc-accent));
+}
+
+/* Header bar under the navbar */
+header.bg-white {
+    background-color: var(--cc-surface) !important;
+    border-bottom: 1px solid var(--cc-border) !important;
+}
+
+/* Forms */
+.form-control,
+.form-select {
+    background-color: var(--cc-bg);
+    border-color: var(--cc-border);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--cc-bg);
+    border-color: var(--cc-accent);
+    box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+}
+
+/* Badges - slightly more saturated than Bootstrap's dark-mode defaults
+   for better contrast against the surface color. */
+.badge.text-bg-secondary {
+    background-color: #475569 !important;
 }
