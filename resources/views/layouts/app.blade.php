@@ -13,22 +13,22 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body>
-        @include('layouts.navigation')
+        <div class="cc-shell">
+            @include('layouts.sidebar')
 
-        <!-- Page Heading -->
-        @isset($header)
-            <header class="bg-white border-bottom">
-                <div class="container py-3">
-                    {{ $header }}
-                </div>
-            </header>
-        @endisset
+            <div class="cc-main">
+                @include('layouts.topbar')
 
-        <!-- Page Content -->
-        <main class="py-4">
-            <div class="container">
-                {{ $slot }}
+                <main class="cc-content">
+                    @isset($header)
+                        <div class="cc-page-header">
+                            {{ $header }}
+                        </div>
+                    @endisset
+
+                    {{ $slot }}
+                </main>
             </div>
-        </main>
+        </div>
     </body>
 </html>

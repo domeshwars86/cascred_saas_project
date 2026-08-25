@@ -2,150 +2,378 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /*
- * CasCred admin panel theme - a dark, "fintech SaaS" look layered on
- * top of Bootstrap 5.3's built-in dark color mode (data-bs-theme="dark"
- * on <html>, set in layouts/app.blade.php - the authenticated staff
- * shell every admin page renders through). Bootstrap's own dark-mode
- * CSS variables already handle most component theming correctly (cards,
- * tables, forms, dropdowns) - this file layers a custom accent color,
- * typography, and spacing/shadow polish on top, rather than reinventing
- * component theming from scratch.
+ * CasCred Design System - Phase 1 (foundation + app shell).
  *
- * Deliberately NOT applied to layouts/guest.blade.php or
- * layouts/portal.blade.php - guest.blade.php is shared between the
- * staff login/password pages AND the customer portal's own auth pages
- * (both use <x-guest-layout>), so themeing it would leak the admin
- * panel's dark look onto the portal too; portal.blade.php is the
- * customer-facing shell itself, a different audience with its own,
- * lighter look. This request was specifically about the staff admin
- * panel (the dashboard/loans/customers/etc. screens reached after
- * login), which is exactly what layouts/app.blade.php covers.
+ * Built on Bootstrap 5.3's native dark color mode (data-bs-theme="dark"
+ * on <html>, layouts/app.blade.php) rather than reinventing component
+ * theming - Bootstrap's own dark-mode CSS variables already handle
+ * cards/tables/forms/dropdowns correctly. This file layers: a LAYERED
+ * surface system (page/sidebar/card/hover are each a distinct tone, not
+ * one flat dark background), a typography scale, and the sidebar+topbar
+ * shell mechanics (collapse, mobile drawer, active states).
+ *
+ * Icon set: Bootstrap Icons (CDN, layouts/app.blade.php) throughout -
+ * one consistent set, not mixed with a second icon library.
+ *
+ * Deliberately scoped to the staff admin panel only (layouts/app.blade.php)
+ * - see that file and layouts/guest.blade.php/layouts/portal.blade.php
+ * for why those two stay outside this theme.
  */
 
 :root {
+    /* Layered dark surfaces - each a distinct tone, not one flat black */
+    --cc-bg: #0b1120;
+    --cc-sidebar: #0a1020;
+    --cc-surface: #111a2e;
+    --cc-surface-2: #151f33;
+    --cc-surface-hover: #19243a;
+    --cc-border: rgba(255, 255, 255, 0.08);
+
+    --cc-text: #f8fafc;
+    --cc-text-secondary: #a8b3c7;
+    --cc-text-muted: #718096;
+
     --cc-accent: #6366f1;
     --cc-accent-hover: #818cf8;
-    --cc-surface: #1e293b;
-    --cc-surface-raised: #263449;
-    --cc-border: #334155;
-    --cc-bg: #0f172a;
+    --cc-success: #10b981;
+    --cc-warning: #f59e0b;
+    --cc-danger: #ef4444;
+    --cc-info: #06b6d4;
+
+    --cc-radius-sm: 0.5rem;
+    --cc-radius: 0.75rem;
+    --cc-sidebar-width: 260px;
+    --cc-sidebar-width-collapsed: 76px;
+    --cc-transition: 180ms ease-out;
 }
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--cc-bg);
+    font-size: 14px;
 }
 
 [data-bs-theme='dark'] {
     --bs-primary: var(--cc-accent);
     --bs-primary-rgb: 99, 102, 241;
+    --bs-success: var(--cc-success);
+    --bs-warning: var(--cc-warning);
+    --bs-danger: var(--cc-danger);
+    --bs-info: var(--cc-info);
     --bs-link-color: var(--cc-accent-hover);
     --bs-link-hover-color: var(--cc-accent);
     --bs-body-bg: var(--cc-bg);
-    --bs-tertiary-bg: var(--cc-surface-raised);
+    --bs-body-color: var(--cc-text);
+    --bs-tertiary-bg: var(--cc-surface-2);
     --bs-border-color: var(--cc-border);
+    --bs-secondary-color: var(--cc-text-secondary);
 }
 
-h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
-    letter-spacing: -0.01em;
+/* Typography scale */
+h1, .cc-title-page { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+h2, .cc-title-section { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+h3, .cc-title-card { font-size: 0.95rem; font-weight: 600; }
+small, .cc-text-sm { font-size: 0.8125rem; }
+.cc-figure { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.text-muted { color: var(--cc-text-muted) !important; }
+
+/*
+ * ---------------------------------------------------------------------
+ * App shell: sidebar + topbar + main
+ * ---------------------------------------------------------------------
+ */
+.cc-shell {
+    display: flex;
+    min-height: 100vh;
 }
 
-/* Navbar */
-.navbar {
-    background-color: var(--cc-surface) !important;
-    border-bottom: 1px solid var(--cc-border) !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+/* Sidebar */
+.cc-sidebar {
+    width: var(--cc-sidebar-width);
+    flex-shrink: 0;
+    background-color: var(--cc-sidebar);
+    border-right: 1px solid var(--cc-border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    transition: width var(--cc-transition);
+    z-index: 1030;
 }
 
-.navbar-brand {
+.cc-shell.cc-sidebar-collapsed .cc-sidebar {
+    width: var(--cc-sidebar-width-collapsed);
+}
+
+.cc-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1.1rem 1.25rem;
     font-weight: 800;
+    font-size: 1.05rem;
     letter-spacing: -0.02em;
-    color: #f1f5f9 !important;
+    color: var(--cc-text) !important;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
-.navbar .nav-link {
-    color: #cbd5e1;
+.cc-sidebar-nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+}
+
+.cc-sidebar-section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cc-text-muted);
+    padding: 1rem 0.75rem 0.4rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.cc-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--cc-radius-sm);
+    color: var(--cc-text-secondary);
     font-weight: 500;
-    border-radius: 0.5rem;
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    font-size: 0.875rem;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    position: relative;
+    transition: background-color var(--cc-transition), color var(--cc-transition);
 }
 
-.navbar .nav-link:hover {
-    color: #f1f5f9;
-    background-color: rgba(255, 255, 255, 0.06);
+.cc-nav-link i {
+    font-size: 1.05rem;
+    width: 1.25rem;
+    text-align: center;
+    flex-shrink: 0;
 }
 
-.navbar .nav-link.active {
-    color: #fff;
-    background-color: var(--cc-accent);
+.cc-nav-link:hover {
+    background-color: var(--cc-surface-hover);
+    color: var(--cc-text);
 }
 
-.navbar-nav .dropdown-menu {
-    background-color: var(--cc-surface-raised);
+.cc-nav-link.active {
+    background-color: rgba(99, 102, 241, 0.14);
+    color: #c7d2fe;
+}
+
+.cc-nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: -0.75rem;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--cc-accent);
+}
+
+.cc-nav-sublist {
+    list-style: none;
+    padding-left: 2rem;
+    margin: 0.15rem 0 0.35rem;
+}
+
+.cc-nav-sublist .cc-nav-link {
+    font-size: 0.8125rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+}
+
+.cc-sidebar-footer {
+    border-top: 1px solid var(--cc-border);
+    padding: 0.75rem;
+}
+
+/* Collapsed state: hide labels, center icons */
+.cc-shell.cc-sidebar-collapsed .cc-sidebar-label,
+.cc-shell.cc-sidebar-collapsed .cc-sidebar-brand-text,
+.cc-shell.cc-sidebar-collapsed .cc-sidebar-section-label,
+.cc-shell.cc-sidebar-collapsed .cc-nav-sublist,
+.cc-shell.cc-sidebar-collapsed .cc-nav-badge {
+    display: none !important;
+}
+
+.cc-shell.cc-sidebar-collapsed .cc-nav-link {
+    justify-content: center;
+}
+
+/* Main column */
+.cc-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topbar */
+.cc-topbar {
+    background-color: var(--cc-surface);
+    border-bottom: 1px solid var(--cc-border);
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.cc-topbar-search {
+    flex: 1 1 auto;
+    max-width: 22rem;
+}
+
+.cc-topbar-search .form-control {
+    background-color: var(--cc-bg);
     border-color: var(--cc-border);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    padding-left: 2.25rem;
 }
 
-/* Cards */
+.cc-topbar-search-wrap {
+    position: relative;
+}
+
+.cc-topbar-search-wrap i {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--cc-text-muted);
+}
+
+.cc-topbar-search-kbd {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    color: var(--cc-text-muted);
+    border: 1px solid var(--cc-border);
+    border-radius: 0.3rem;
+    padding: 0.05rem 0.35rem;
+    pointer-events: none;
+}
+
+.cc-sidebar-toggle {
+    background: transparent;
+    border: 1px solid var(--cc-border);
+    color: var(--cc-text-secondary);
+    border-radius: var(--cc-radius-sm);
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cc-sidebar-toggle:hover {
+    background-color: var(--cc-surface-hover);
+    color: var(--cc-text);
+}
+
+/* Page header (below topbar, above content) */
+.cc-page-header {
+    background-color: var(--cc-surface);
+    border-bottom: 1px solid var(--cc-border);
+    padding: 1.1rem 1.5rem;
+}
+
+/* Content area below the topbar/page-header */
+.cc-content {
+    padding: 1.5rem;
+    flex: 1 1 auto;
+}
+
+/*
+ * ---------------------------------------------------------------------
+ * Components
+ * ---------------------------------------------------------------------
+ */
 .card {
     background-color: var(--cc-surface);
     border: 1px solid var(--cc-border);
-    border-radius: 0.75rem;
+    border-radius: var(--cc-radius);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .card-header {
-    background-color: var(--cc-surface-raised) !important;
+    background-color: var(--cc-surface-2) !important;
     border-bottom: 1px solid var(--cc-border);
     font-weight: 600;
 }
 
-/* Tables */
-.table {
-    --bs-table-bg: transparent;
-}
+.table { --bs-table-bg: transparent; }
+.table-hover > tbody > tr:hover > * { --bs-table-hover-bg: var(--cc-surface-hover); }
 
-.table-hover > tbody > tr:hover > * {
-    --bs-table-hover-bg: var(--cc-surface-raised);
-}
+.btn { border-radius: var(--cc-radius-sm); font-weight: 500; }
+.btn-dark { background-color: var(--cc-accent); border-color: var(--cc-accent); }
+.btn-dark:hover, .btn-dark:focus { background-color: var(--cc-accent-hover); border-color: var(--cc-accent-hover); }
+.btn-outline-secondary { color: var(--cc-text-secondary); border-color: var(--cc-border); }
+.btn-outline-secondary:hover { background-color: var(--cc-surface-hover); border-color: var(--cc-border); color: var(--cc-text); }
 
-/* Buttons */
-.btn {
-    border-radius: 0.5rem;
-    font-weight: 500;
+.form-control, .form-select {
+    background-color: var(--cc-bg);
+    border-color: var(--cc-border);
 }
-
-.btn-dark {
-    background-color: var(--cc-accent);
+.form-control:focus, .form-select:focus {
+    background-color: var(--cc-bg);
     border-color: var(--cc-accent);
+    box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
 }
 
-.btn-dark:hover,
-.btn-dark:focus {
-    background-color: var(--cc-accent-hover);
-    border-color: var(--cc-accent-hover);
-}
-
-.btn-outline-secondary {
-    color: #cbd5e1;
+.dropdown-menu {
+    background-color: var(--cc-surface-2);
     border-color: var(--cc-border);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
 }
 
-.btn-outline-secondary:hover {
-    background-color: var(--cc-surface-raised);
-    border-color: var(--cc-border);
-    color: #f1f5f9;
+/* Status badges - one consistent status language (never a random color) */
+.cc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.cc-badge::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; }
+.cc-badge-success { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+.cc-badge-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+.cc-badge-danger  { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+.cc-badge-info    { background: rgba(6, 182, 212, 0.15); color: #22d3ee; }
+.cc-badge-neutral { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+
+/* Avatar */
+.cc-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--cc-accent);
+    color: #fff;
+    font-weight: 700;
+    flex-shrink: 0;
 }
 
-/* Dashboard stat cards */
-.stat-card {
-    position: relative;
-    overflow: hidden;
-}
-
+/* Stat cards */
+.stat-card { position: relative; overflow: hidden; }
 .stat-card::before {
     content: '';
     position: absolute;
@@ -153,11 +381,10 @@ h1, h2, h3, h4, h5, h6 {
     width: 4px;
     background: var(--stat-accent, var(--cc-accent));
 }
-
 .stat-card .stat-icon {
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 0.65rem;
+    border-radius: var(--cc-radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -166,28 +393,39 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--stat-accent, var(--cc-accent));
 }
 
-/* Header bar under the navbar */
-header.bg-white {
-    background-color: var(--cc-surface) !important;
-    border-bottom: 1px solid var(--cc-border) !important;
+/* Empty state */
+.cc-empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--cc-text-secondary);
+}
+.cc-empty-state i {
+    font-size: 2.5rem;
+    color: var(--cc-text-muted);
+    margin-bottom: 0.75rem;
+    display: block;
 }
 
-/* Forms */
-.form-control,
-.form-select {
-    background-color: var(--cc-bg);
-    border-color: var(--cc-border);
+/*
+ * ---------------------------------------------------------------------
+ * Mobile: sidebar becomes an off-canvas drawer (Bootstrap Offcanvas -
+ * no extra JS dependency, bootstrap.bundle.min.js already ships it)
+ * ---------------------------------------------------------------------
+ */
+@media (max-width: 991.98px) {
+    .cc-sidebar { display: none; }
+    .cc-sidebar-toggle-desktop { display: none !important; }
 }
 
-.form-control:focus,
-.form-select:focus {
-    background-color: var(--cc-bg);
-    border-color: var(--cc-accent);
-    box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.25);
+@media (min-width: 992px) {
+    .cc-sidebar-toggle-mobile { display: none !important; }
 }
 
-/* Badges - slightly more saturated than Bootstrap's dark-mode defaults
-   for better contrast against the surface color. */
-.badge.text-bg-secondary {
-    background-color: #475569 !important;
+.cc-mobile-drawer {
+    background-color: var(--cc-sidebar);
+    width: var(--cc-sidebar-width);
+}
+
+.cc-mobile-drawer .cc-sidebar-nav {
+    padding: 0.5rem 0.75rem;
 }

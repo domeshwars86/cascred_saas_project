@@ -19,6 +19,8 @@ use App\Domains\Loan\Http\Requests\StoreLoanRequest;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Settings\Models\CompanySetting;
 use App\Domains\Shared\Services\CurrentCompany;
+use App\Enums\InstallmentStatus;
+use App\Enums\LoanStatus;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -32,13 +34,34 @@ use Illuminate\View\View;
  */
 class LoanController extends Controller
 {
-    public function index(): View
+    /**
+     * ?status= drives the sidebar's Loans submenu (layouts/sidebar.blade.php)
+     * - 'overdue' deliberately isn't a Loan::status value (LoanStatus has
+     * no such case; overdue-ness lives on EmiInstallment, per
+     * docs/domains/loan-emi-calculation.md #8), so it's handled as its
+     * own whereHas() branch rather than a fabricated status. Every
+     * value here maps to something the backend can actually prove, per
+     * CLAUDE.md #49 - no filter option exists that doesn't correspond
+     * to a real query.
+     */
+    public function index(Request $request): View
     {
-        $loans = Loan::with(['customer', 'branch'])
-            ->latest()
-            ->paginate(20);
+        $query = Loan::with(['customer', 'branch'])->latest();
 
-        return view('loans.index', ['loans' => $loans]);
+        match ($request->query('status')) {
+            'pending' => $query->where('status', LoanStatus::Pending),
+            'disbursed' => $query->where('status', LoanStatus::Disbursed),
+            'closed' => $query->where('status', LoanStatus::Closed),
+            'overdue' => $query->whereHas(
+                'installments',
+                fn ($installments) => $installments->where('status', InstallmentStatus::Overdue)
+            ),
+            default => null,
+        };
+
+        $loans = $query->paginate(20)->withQueryString();
+
+        return view('loans.index', ['loans' => $loans, 'statusFilter' => $request->query('status')]);
     }
 
     public function create(): View
