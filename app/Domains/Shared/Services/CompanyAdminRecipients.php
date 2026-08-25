@@ -4,6 +4,7 @@ namespace App\Domains\Shared\Services;
 
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -23,16 +24,34 @@ class CompanyAdminRecipients
      */
     public function forCompany(int $companyId): Collection
     {
-        // Checked explicitly rather than letting Spatie's role() scope
-        // throw RoleDoesNotExist when no company has ever had its default
-        // roles seeded (or hasn't yet, e.g. mid-onboarding): a
-        // notification-recipient lookup failing must never be able to
-        // break the loan/payment action it's attached to - "nobody to
-        // notify" is a valid, unremarkable outcome here, not an error.
-        if (! Role::where('name', 'Admin')->where('guard_name', 'web')->where('company_id', $companyId)->exists()) {
+        // Looked up explicitly by $companyId rather than Spatie's role()
+        // scope (User::role('Admin')), which - with teams enabled - scopes
+        // by whatever PermissionRegistrar::setPermissionsTeamId() was last
+        // called with GLOBALLY, not by this method's own $companyId
+        // parameter (see HasRoles::roles(), which filters by
+        // getPermissionsTeamId() regardless of which model the relation is
+        // queried on). That ambient global state is only guaranteed correct
+        // inside an HTTP request that has already gone through
+        // EnsureCompanyContext - calling this from an Action invoked
+        // directly (a test driving DisburseLoanAction before any request
+        // has run, a future console command touching multiple companies in
+        // one process) can have a stale or wrong team id and either finds
+        // the wrong company's admins or throws RoleDoesNotExist for a
+        // company that actually has an Admin role, just not one visible
+        // under whatever team id happened to be set. Querying model_has_roles
+        // directly via an explicit role_id avoids that ambient dependency
+        // entirely.
+        $adminRole = Role::where('name', 'Admin')->where('guard_name', 'web')->where('company_id', $companyId)->first();
+
+        if ($adminRole === null) {
             return collect();
         }
 
-        return User::where('company_id', $companyId)->role('Admin')->get();
+        $adminUserIds = DB::table(config('permission.table_names.model_has_roles'))
+            ->where('role_id', $adminRole->id)
+            ->where('model_type', User::class)
+            ->pluck(config('permission.column_names.model_morph_key'));
+
+        return User::whereIn('id', $adminUserIds)->get();
     }
 }

@@ -1,58 +1,133 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CasCred
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+CasCred is a multi-tenant SaaS Loan Management System (LMS) for NBFCs,
+microfinance institutions, gold loan companies, vehicle finance
+companies, credit societies, and individual money lenders. It is built
+as production software, not a tutorial CRUD app — see `CLAUDE.md` at the
+repo root for the full set of engineering standards this project holds
+itself to.
 
-## About Laravel
+For how the system actually works — tenant isolation, RBAC, and the
+security-sensitive decisions behind Backup/Settings/Document — start
+with [`docs/architecture.md`](docs/architecture.md). Loan/EMI/payment
+financial rules (interest formula, rounding, payment allocation,
+overdue/penalty policy) are documented separately in
+[`docs/domains/loan-emi-calculation.md`](docs/domains/loan-emi-calculation.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 13.23 / PHP 8.4.11
+- MySQL 8.0
+- Redis (via `predis` — no `phpredis` PHP extension required)
+- Blade + Bootstrap 5 + Vite
+- spatie/laravel-permission (team-scoped RBAC)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+A modular monolith, not microservices — see `docs/architecture.md` §1.
+A future AI/OCR/credit-scoring service will be a separate FastAPI
+application, not part of this codebase.
 
-## Learning Laravel
+## Project Status
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Phase 1 (Foundation) is complete: every domain in `CLAUDE.md` §10 is
+built — Auth, Company/Branch/Employee/Customer, Loan/EMI/Payment/
+Transaction, Report, Dashboard, Notification, Document, KYC, Audit,
+Settings, and Backup — with tenant isolation, authorization, and tests
+throughout. See `docs/architecture.md` §7 for what's deliberately not
+built yet (SaaS billing/self-onboarding, prepayment penalty, AI, a
+notification inbox UI).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+There is currently no self-serve flow for creating a Company — see
+**Creating your first company and admin user** below.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Getting Started
 
-## Agentic Development
+### Prerequisites
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- PHP 8.4+ with the `bcmath` extension (used throughout for financial
+  calculations — money is never handled as float)
+- MySQL 8.0
+- Redis, running (queue and cache both use it — see
+  `docs/architecture.md` if you need to point either at a different
+  driver locally)
+- Composer, Node.js
+
+### Install
 
 ```bash
-composer require laravel/boost --dev
+composer install
+npm install && npm run build
 
-php artisan boost:install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Set `DB_DATABASE`/`DB_USERNAME`/`DB_PASSWORD` in `.env` to a real MySQL
+connection (the app database, e.g. `cascred`, must already exist —
+`CREATE DATABASE cascred;`), then:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan storage:link
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`--seed` runs `PermissionSeeder` (populates every `App\Enums\Permission`
+case as a row) and creates one company-less `User`
+(`test@example.com` / `password`) — not yet enough on its own to log in
+and reach the dashboard, since every authenticated route past login
+requires a `company_id` (see below).
 
-## Code of Conduct
+Serve it:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan serve
+npm run dev   # separate terminal, for Vite during development
+```
 
-## Security Vulnerabilities
+### Creating your first company and admin user
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Company creation has no web UI yet (`docs/architecture.md` §7). The
+fastest way to get a working login locally is `php artisan tinker`:
 
-## License
+```php
+$company = \App\Domains\Company\Models\Company::factory()->create();
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+app(\App\Domains\Company\Actions\SeedDefaultRolesForCompanyAction::class)
+    ->handle($company);
+
+$admin = \App\Models\User::factory()->create([
+    'company_id' => $company->id,
+    'email' => 'admin@example.com',
+]);
+
+app(\Spatie\Permission\PermissionRegistrar::class)
+    ->setPermissionsTeamId($company->id);
+
+$admin->assignRole('Admin');
+```
+
+Log in with `admin@example.com` / `password` (the factory default — see
+`database/factories/UserFactory.php`).
+
+## Testing
+
+```bash
+php artisan test
+./vendor/bin/pint --dirty   # formatting, before committing
+```
+
+Most of the suite runs against an in-memory SQLite database (see
+`phpunit.xml`) and is fast. `tests/Feature/BackupWorkflowTest.php` is the
+one exception — it exercises a real `mysqldump`/`mysql` round trip
+against a disposable database it creates and drops itself
+(`cascred_backup_test`), so it needs a real, reachable MySQL server with
+`mysqldump`/`mysql` on `PATH`; it self-skips (not fails) when either
+isn't available.
+
+## Useful Artisan Commands
+
+| Command | What it does |
+|---|---|
+| `permissions:sync` | Backfills every current `Permission` enum case onto every company's Admin role — run after adding a new permission case |
+| `loans:mark-overdue` | Marks past-due EMI installments overdue and charges the configured one-time penalty (scheduled daily — see `routes/console.php`) |
+| `backup:run` | Full-database `mysqldump`, recorded in `backup_logs` — platform-level, not company-scoped (`docs/architecture.md` §5) |
+| `backup:restore {id}` | Restores a backup — **overwrites every company's data**; requires `--force` or an interactive confirmation |

@@ -17,6 +17,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -149,5 +150,44 @@ class PaymentWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($user)->get(route('loans.show', $loan))->assertOk();
+    }
+
+    /**
+     * Regression test: loans.show used to re-query
+     * $loan->payments()->latest('paid_at')->get() directly in the Blade
+     * view instead of using LoanController::show()'s eager-loaded
+     * 'payments' relation - a redundant duplicate query the view issued
+     * regardless of how the controller eager-loaded its data. Neither a
+     * plain page-renders assertion nor comparing query counts across
+     * "few payments" vs "many payments" would have caught this: it's one
+     * fixed extra query per page load either way (Eloquent returns every
+     * matching row from a single query), and assertViewHas() only
+     * inspects what the controller handed to the view, not what the
+     * template itself does with it. Pinning the exact query count is the
+     * only assertion that actually fails when this duplicate query comes
+     * back - if a future change legitimately adds a query here, update
+     * this number deliberately rather than loosening the assertion.
+     */
+    public function test_the_loan_show_page_does_not_issue_a_redundant_payments_query(): void
+    {
+        $company = Company::factory()->create();
+        $user = $this->adminInCompany($company);
+        app(CurrentCompany::class)->set($company);
+        $loan = $this->disbursedLoanFor($company);
+        $this->actingAs($user)->post(route('loans.payments.store', $loan), [
+            'amount' => '100.00', 'method' => 'cash', 'paid_at' => now()->format('Y-m-d'),
+        ]);
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount) {
+            $queryCount++;
+        });
+
+        $this->actingAs($user)->get(route('loans.show', $loan))->assertOk();
+
+        // loan, customer, branch, installments, payments, plus the navbar's
+        // unread-notifications lookup (added when the notification inbox
+        // was built) - one query each.
+        $this->assertSame(6, $queryCount);
     }
 }

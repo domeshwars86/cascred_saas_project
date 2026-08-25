@@ -6,6 +6,7 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -45,12 +46,25 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            // Never the password itself (CLAUDE.md #34) - email and IP
+            // are enough to spot credential-stuffing/brute-force patterns
+            // without logging anything sensitive.
+            Log::channel('security')->warning('Staff login failed', [
+                'email' => $this->string('email')->value(),
+                'ip' => $this->ip(),
+            ]);
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        Log::channel('security')->info('Staff login succeeded', [
+            'email' => $this->string('email')->value(),
+            'ip' => $this->ip(),
+        ]);
     }
 
     /**
@@ -67,6 +81,11 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+
+        Log::channel('security')->warning('Staff login rate limited', [
+            'email' => $this->string('email')->value(),
+            'ip' => $this->ip(),
+        ]);
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [

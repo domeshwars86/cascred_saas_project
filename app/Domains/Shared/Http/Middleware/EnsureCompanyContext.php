@@ -24,7 +24,12 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Users with no company_id yet (e.g. a fresh public self-registration) are
  * redirected to a pending-assignment notice rather than let through with no
- * company context.
+ * company context - or, for an API request (routes/api.php), given a JSON
+ * 403 instead, since redirecting an API client to an HTML page is wrong in
+ * the same way rendering an HTML error page for an API exception would be
+ * (bootstrap/app.php's shouldRenderJsonWhen already draws that same
+ * api/* -> JSON line for uncaught exceptions; this is the equivalent for a
+ * deliberate response this middleware returns itself).
  */
 class EnsureCompanyContext
 {
@@ -33,6 +38,12 @@ class EnsureCompanyContext
         $user = Auth::user();
 
         if (! $user->company_id) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => 'This account is not yet linked to a company.',
+                ], 403);
+            }
+
             return redirect()->route('company.pending');
         }
 

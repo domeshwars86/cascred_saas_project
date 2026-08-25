@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Domains\Branch\Http\Requests;
+
+use App\Domains\Branch\Models\Branch;
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreBranchRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('create', Branch::class);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+        ];
+    }
+}

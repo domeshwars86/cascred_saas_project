@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="dark">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,26 +7,28 @@
 
         <title>{{ config('app.name', 'CasCred') }}</title>
 
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="bg-light">
-        @include('layouts.navigation')
+    <body>
+        <div class="cc-shell">
+            @include('layouts.sidebar')
 
-        <!-- Page Heading -->
-        @isset($header)
-            <header class="bg-white border-bottom">
-                <div class="container py-3">
-                    {{ $header }}
-                </div>
-            </header>
-        @endisset
+            <div class="cc-main">
+                @include('layouts.topbar')
 
-        <!-- Page Content -->
-        <main class="py-4">
-            <div class="container">
-                {{ $slot }}
+                <main class="cc-content">
+                    @isset($header)
+                        <div class="cc-page-header">
+                            {{ $header }}
+                        </div>
+                    @endisset
+
+                    {{ $slot }}
+                </main>
             </div>
-        </main>
+        </div>
     </body>
 </html>

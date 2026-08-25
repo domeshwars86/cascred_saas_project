@@ -73,6 +73,47 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // CLAUDE.md #34's named channels - 'audit' is deliberately not
+        // one of these: App\Domains\Audit\Models\AuditLog is already a
+        // proper, immutable, queryable structured audit trail in the
+        // database (append-only - see that model's docblock), so a
+        // parallel text-log channel for the same purpose would be a
+        // redundant, weaker duplicate of something that already exists,
+        // not a genuine gap. These four are real gaps: nothing in this
+        // app writes to a channel more specific than the generic default
+        // today.
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
+        'payment' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/payment.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
+        'loan' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/loan.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
+        'api' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/api.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

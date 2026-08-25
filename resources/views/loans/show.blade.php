@@ -149,7 +149,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($loan->payments()->latest('paid_at')->get() as $payment)
+                        @foreach ($loan->payments as $payment)
                             <tr>
                                 <td>{{ $payment->paid_at->format('Y-m-d') }}</td>
                                 <td class="text-end">{{ number_format((float) $payment->amount, 2) }}</td>

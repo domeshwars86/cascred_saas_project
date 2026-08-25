@@ -2,6 +2,7 @@
 
 namespace App\Domains\EMI\Models;
 
+use App\Domains\Company\Models\Company;
 use App\Domains\Loan\Models\Loan;
 use App\Domains\Payment\Models\PaymentAllocation;
 use App\Domains\Shared\Models\Concerns\BelongsToCompany;
@@ -24,11 +25,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * updated by RecordPaymentAction, tracked separately (not one combined
  * paid_amount) so a second partial payment resumes the confirmed
  * penalty -> interest -> principal allocation order correctly.
+ *
+ * penalty_amount is the total penalty charged against this installment -
+ * computed ONCE by MarkOverdueInstallmentsAction the first time it's
+ * found overdue (docs/domains/loan-emi-calculation.md #9: charged once,
+ * not accruing daily), and only ever decreases in effect as paid_penalty
+ * rises toward it. penalty_amount - paid_penalty is what a payment still
+ * owes toward penalty.
  */
 #[Fillable([
     'company_id', 'loan_id', 'installment_number', 'due_date', 'emi_amount',
     'principal_component', 'interest_component', 'outstanding_principal_after',
-    'paid_penalty', 'paid_interest', 'paid_principal', 'status',
+    'paid_penalty', 'paid_interest', 'paid_principal', 'penalty_amount', 'status',
 ])]
 class EmiInstallment extends Model
 {
@@ -49,8 +57,17 @@ class EmiInstallment extends Model
             'paid_penalty' => 'decimal:2',
             'paid_interest' => 'decimal:2',
             'paid_principal' => 'decimal:2',
+            'penalty_amount' => 'decimal:2',
             'status' => InstallmentStatus::class,
         ];
+    }
+
+    /**
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     /**

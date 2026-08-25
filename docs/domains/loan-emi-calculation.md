@@ -1,10 +1,10 @@
 # Loan & EMI Calculation Design
 
-Status: **§1, §5, and §7 confirmed.** The remaining sections (§4, §6, §8,
-§9) are still standard-practice defaults, not yet explicitly confirmed -
-they matter less (single conventional answer, lower ambiguity) but should
-still be sanity-checked before the EMI/Payment domains that depend on
-them are built.
+Status: **§1, §5, §7, §8, and §9 confirmed.** §4 and §6 are still
+standard-practice defaults, not yet explicitly confirmed - they matter
+less (single conventional answer, lower ambiguity) but should still be
+sanity-checked if the EMI/Payment domains' behavior around them is ever
+questioned.
 
 ## 1. Interest Method: Reducing Balance (not Flat Rate) — CONFIRMED
 
@@ -92,21 +92,42 @@ balance after every partial payment.
 - Prepayment penalty (some NBFCs charge a fee for early closure): not yet
   designed. Deferred - not needed until this feature is actually built.
 
-## 8. Overdue Rules
+## 8. Overdue Rules — CONFIRMED
 
-- Assumed default: an EMI becomes "overdue" the day after its due date if
-  not fully paid (§6 above — partial doesn't count as paid).
-- Grace period (e.g. a 2-3 day buffer before formally marking overdue):
-  not yet decided. Common in practice, but adds a config field
-  (`grace_period_days`) worth deciding explicitly rather than assuming.
+- An EMI installment becomes "overdue" once its due date is more than
+  `grace_period_days` in the past and it isn't fully paid (§6 — partial
+  doesn't count as paid). `grace_period_days` is a per-company setting
+  (`CompanySetting.grace_period_days`), defaulting to **3 days** for a
+  company that never configures it explicitly - not the plain "overdue
+  the very next day" rule originally assumed, since a fixed short buffer
+  for near-miss/processing-delay payments is standard practice and a
+  real per-company policy choice, not a universal constant.
+- Detection is a scheduled daily job (`loans:mark-overdue`, see
+  `MarkOverdueInstallmentsAction`), not computed lazily on read - an
+  installment's status needs to reach `Overdue` (and its penalty needs to
+  be charged, §9) even if nobody happens to view that loan that day.
 
-## 9. Penalty Rules
+## 9. Penalty Rules — CONFIRMED
 
-- Not yet designed. Common approaches: a flat fee per missed EMI, a
-  percentage of the overdue EMI amount, or per-day penalty interest on
-  the overdue amount. This needs an explicit decision - it's is own
-  small design document when the Payment/Transaction domains are built,
-  not assumed here.
+- **Percentage of the overdue EMI's outstanding amount** (not a flat fee,
+  not per-day compounding interest) - the middle option of the three
+  standard approaches, chosen because it scales fairly with the missed
+  amount while avoiding per-day compounding's well-documented potential
+  for runaway, predatory-feeling charges in microfinance lending.
+- The rate is a per-company setting (`CompanySetting.penalty_rate_percentage`),
+  **capped at 100%** by validation. Unlike `grace_period_days`, this has
+  no safe universal default - a company that never configures it charges
+  **no penalty at all** (`null`), rather than silently defaulting to some
+  assumed percentage.
+- Charged **once**, at the moment an installment first becomes overdue -
+  not accruing further the longer it stays unpaid. `EmiInstallment.penalty_amount`
+  stores that one-time charge; `paid_penalty` (already tracked) records
+  how much of it has actually been collected. A later partial payment
+  that flips the installment's status back to `PartiallyPaid` does not
+  erase or reduce `penalty_amount` - only actually paying it down does.
+- Prepayment penalty (§7's "not yet designed" early-closure fee) remains
+  a separate, still-undesigned concept from this late-payment penalty -
+  this section only covers a missed EMI, not early payoff.
 
 ## 10. What This Document Does NOT Cover Yet
 
@@ -122,10 +143,12 @@ scope is defined, not blockers for confirming §1-§9 above.
 
 ---
 
-**§1, §5, and §7 confirmed** — reducing balance, penalty → interest →
-principal, and prepayment choice presented at the point of payment. The
-Loan domain's schema (customer_id/branch_id/company_id, principal,
-interest_rate, tenure_months, interest_method, status) can now be built
-without guessing; actual EMI schedule generation (the formula in §2
-applied to real numbers) is the separate EMI domain per CLAUDE.md §10,
-built after Loan's own status/workflow foundation exists.
+**§1, §5, §7, §8, and §9 confirmed** — reducing balance, penalty →
+interest → principal, prepayment choice presented at the point of
+payment, a per-company grace period (default 3 days), and a one-time
+per-company percentage penalty on the overdue amount. The Loan domain's
+schema (customer_id/branch_id/company_id, principal, interest_rate,
+tenure_months, interest_method, status) can now be built without
+guessing; actual EMI schedule generation (the formula in §2 applied to
+real numbers) is the separate EMI domain per CLAUDE.md §10, built after
+Loan's own status/workflow foundation exists.

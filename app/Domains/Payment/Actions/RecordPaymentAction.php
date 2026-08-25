@@ -14,11 +14,16 @@ use App\Enums\TransactionType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Applies a payment to a Loan's outstanding EMI installments, in the
  * confirmed order (docs/domains/loan-emi-calculation.md #5): penalty,
  * then interest, then principal - oldest outstanding installment first.
+ * penalty_component reads MarkOverdueInstallmentsAction's stored
+ * penalty_amount (docs #9's "charged once when it becomes overdue") minus
+ * whatever penalty this loan has already paid - installments that were
+ * never late still have penalty_amount = 0, so this is a no-op for them.
  *
  * Concurrency (CLAUDE.md #21): the whole operation runs inside a DB
  * transaction with lockForUpdate() on the installments being modified, so
@@ -54,6 +59,12 @@ class RecordPaymentAction
                 ->first();
 
             if ($existing) {
+                Log::channel('payment')->info('Payment idempotency key replayed - returning existing payment', [
+                    'payment_id' => $existing->id,
+                    'loan_id' => $loan->id,
+                    'idempotency_key' => $idempotencyKey,
+                ]);
+
                 return $existing;
             }
         }
@@ -85,11 +96,7 @@ class RecordPaymentAction
                     break;
                 }
 
-                // Penalty rules are not yet designed (design doc #9) - this
-                // is always 0 today, kept structurally in the order so it
-                // slots in without reshuffling interest/principal logic
-                // later.
-                $penaltyOwed = '0.00';
+                $penaltyOwed = bcsub($installment->penalty_amount, $installment->paid_penalty, 2);
                 $interestOwed = bcsub($installment->interest_component, $installment->paid_interest, 2);
                 $principalOwed = bcsub($installment->principal_component, $installment->paid_principal, 2);
 
@@ -187,6 +194,14 @@ class RecordPaymentAction
         // admins about a payment that then rolled back would be a real
         // bug, not just an ordering nicety.
         event(new PaymentReceived($payment));
+
+        Log::channel('payment')->info('Payment recorded', [
+            'payment_id' => $payment->id,
+            'loan_id' => $loan->id,
+            'amount' => (string) $payment->amount,
+            'method' => $method->value,
+            'recorded_by_user_id' => $recordedBy?->id,
+        ]);
 
         return $payment;
     }

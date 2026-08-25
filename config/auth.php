@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Customer\Models\CustomerAccount;
 use App\Models\User;
 
 return [
@@ -42,6 +43,16 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // A completely separate identity from staff (App\Models\User) -
+        // see CustomerAccount's docblock for why this is a distinct model/
+        // guard/provider rather than a customer_id column bolted onto
+        // User. A customer's session is never a staff session and vice
+        // versa; the two guards share nothing.
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customer_accounts',
+        ],
     ],
 
     /*
@@ -71,6 +82,11 @@ return [
         //     'driver' => 'database',
         //     'table' => 'users',
         // ],
+
+        'customer_accounts' => [
+            'driver' => 'eloquent',
+            'model' => CustomerAccount::class,
+        ],
     ],
 
     /*
@@ -96,6 +112,17 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // A separate token table (customer_account_password_reset_tokens),
+        // not the staff one - see that migration's docblock for why
+        // sharing one email-keyed table between two different broker/
+        // model pairs would risk an ambiguous reset.
+        'customer_accounts' => [
+            'provider' => 'customer_accounts',
+            'table' => 'customer_account_password_reset_tokens',
             'expire' => 60,
             'throttle' => 60,
         ],

@@ -6,6 +6,7 @@ use App\Domains\Branch\Models\Branch;
 use App\Domains\Customer\Models\Customer;
 use App\Domains\Employee\Models\Employee;
 use App\Domains\Loan\Models\Loan;
+use App\Domains\Settings\Models\CompanySetting;
 use App\Domains\Shared\Models\Tenant;
 use App\Enums\CompanyStatus;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -84,5 +86,13 @@ class Company extends Model
     public function loans(): HasMany
     {
         return $this->hasMany(Loan::class);
+    }
+
+    /**
+     * @return HasOne<CompanySetting, $this>
+     */
+    public function setting(): HasOne
+    {
+        return $this->hasOne(CompanySetting::class);
     }
 }
