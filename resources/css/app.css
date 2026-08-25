@@ -393,6 +393,30 @@ small, .cc-text-sm { font-size: 0.8125rem; }
     color: var(--stat-accent, var(--cc-accent));
 }
 
+/* Trend indicators on KPI cards (Dashboard) */
+.cc-trend { font-size: 0.75rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.2rem; }
+.cc-trend-up { color: var(--cc-success); }
+.cc-trend-down { color: var(--cc-danger); }
+
+/* Chart cards (Dashboard) */
+.cc-chart-wrap { position: relative; height: 260px; }
+
+/* Activity timeline (Dashboard) */
+.cc-activity-item { display: flex; gap: 0.75rem; padding: 0.65rem 0; border-bottom: 1px solid var(--cc-border); }
+.cc-activity-item:last-child { border-bottom: none; padding-bottom: 0; }
+.cc-activity-icon {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cc-surface-2);
+    color: var(--cc-text-secondary);
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+
 /* Empty state */
 .cc-empty-state {
     text-align: center;
